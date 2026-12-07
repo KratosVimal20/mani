@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 18 98 42" width="588" height="252" fill="none" stroke="#1a1a1a" stroke-width="3.2" stroke-linejoin="miter" stroke-miterlimit="2" stroke-linecap="butt" role="img" aria-label="MANI">
+  <title>MANI</title>
+  <!-- M: left stem, V, and the arrow rising from the V; right stem -->
+  <path d="M10.2 53.5V34.5L24.5 49.5L48 26"/>
+  <path d="M40 25H48.5V33.5"/>
+  <path d="M38.5 37V53.5"/>
+  <!-- A (no crossbar) -->
+  <path d="M45 53.5L55.5 33.5L65.8 53.5"/>
+  <!-- N -->
+  <path d="M72.2 53.5V34.5L86.7 53.5V34.5"/>
+  <!-- I -->
+  <path d="M96 34.5V53.5"/>
+</svg>
