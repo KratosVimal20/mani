@@ -6,6 +6,8 @@ import { iconName } from './icons';
 import { Slice } from './charts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+/** Where the Spring Boot API lives. Override in the browser with localStorage 'mani.api' (e.g. your Render URL). */
+const API_URL = (localStorage.getItem('mani.api') || 'http://localhost:8080/api').replace(/\/$/, '');
 export interface Dialog { kind: string; data?: any }
 
 @Injectable({ providedIn: 'root' })
@@ -29,6 +31,56 @@ export class Store {
     this.migrateIcons();
     this.save(); // persists migrated icons right away
     this.applyTheme();
+    this.dirty = false; // the save() above was only the icon migration, not a user edit
+    this.connect();
+  }
+
+  /* ---------- server sync ----------
+     The browser copy (localStorage) always works, so the app opens instantly and keeps working offline.
+     When the API is reachable, the server copy is loaded on start and every change is pushed back (debounced). */
+  syncState = signal<'connecting' | 'synced' | 'saving' | 'offline'>('connecting');
+  private ready = false;   // true once the first load from the server succeeded
+  private dirty = false;   // local edits made while the server was unreachable
+  private ranSchedules = false;
+  private pushTimer: any;
+  private retryTimer: any;
+
+  private async req(path: string, init: RequestInit = {}): Promise<any> {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    const key = localStorage.getItem('mani.apiKey'); if (key) headers['X-API-Key'] = key;
+    const r = await fetch(API_URL + path, { ...init, headers });
+    if (!r.ok) throw new Error(await r.text());
+    return r.json();
+  }
+  private push() { return this.req('/state', { method: 'PUT', body: JSON.stringify(this.S) }); }
+
+  async connect() {
+    clearTimeout(this.retryTimer);
+    this.syncState.set('connecting');
+    try {
+      const remote = await this.req('/state');
+      if (this.dirty || !remote.wallets?.length) await this.push(); // first run, or offline edits: this browser's data wins
+      else {
+        const d = this.defaults();
+        this.S = { ...d, ...remote, settings: { ...d.settings, ...remote.settings } };
+        this.migrateIcons(); localStorage.setItem(KEY, JSON.stringify(this.S)); this.applyTheme();
+      }
+      this.dirty = false; this.ready = true; this.syncState.set('synced');
+    } catch {
+      this.syncState.set('offline');
+      this.retryTimer = setTimeout(() => this.connect(), 15000);
+    }
+    if (!this.ranSchedules) { this.ranSchedules = true; this.runRecurring(); this.runGoalAuto(); }
+    this.render();
+  }
+  private queuePush() {
+    if (!this.ready) { this.dirty = true; return; }
+    this.syncState.set('saving');
+    clearTimeout(this.pushTimer);
+    this.pushTimer = setTimeout(async () => {
+      try { await this.push(); this.syncState.set('synced'); }
+      catch { this.ready = false; this.dirty = true; this.syncState.set('offline'); this.retryTimer = setTimeout(() => this.connect(), 15000); }
+    }, 700);
   }
 
   /* ---------- state ---------- */
@@ -47,7 +99,7 @@ export class Store {
     };
   }
   migrateIcons() { [...this.S.categories, ...this.S.wallets, ...(this.S.goals || [])].forEach((x: any) => { x.icon = iconName(x.icon); }); }
-  save() { localStorage.setItem(KEY, JSON.stringify(this.S)); }
+  save() { localStorage.setItem(KEY, JSON.stringify(this.S)); this.queuePush(); }
   /** Save and re-render. */
   commit() { this.save(); this.render(); }
   render() { this.rev.update(n => n + 1); }

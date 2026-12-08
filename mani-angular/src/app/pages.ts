@@ -377,12 +377,14 @@ export class Reports {
       <button type="button" class="btn" (click)="pickFile('csv', file)">Import CSV</button><button type="button" class="btn" (click)="pickFile('json', file)">Restore backup</button></div>
       <input type="file" hidden #file (change)="read(file)">
       <div class="sub" style="font-size:12px;margin-top:10px">CSV columns: date, type, wallet, category, amount, note, labels. Data is stored only in this browser — back it up regularly.</div></div>
+    <div class="card"><h2>Server sync</h2><div class="sub" style="font-size:13px">{{ syncText() }}</div><button type="button" class="btn" style="margin-top:10px" (click)="store.connect()">Sync now</button></div>
     <div class="card"><h2>Danger zone</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" (click)="demo()">Load demo data</button><button type="button" class="btn danger" (click)="reset()">Erase everything</button></div></div>
   </div> }`
 })
 export class Settings {
   store = inject(Store); currencies = CURRENCIES;
   private mode = '';
+  syncText = () => ({ connecting: 'Connecting to the server…', synced: 'Saved to the server. Your data is in the Neon database.', saving: 'Saving…', offline: 'Server not reachable. Your changes are kept in this browser and sync when it is back.' })[this.store.syncState()];
   used = () => [...new Set(this.store.S.wallets.map((w: any) => w.currency))].filter(c => c !== this.store.main()) as string[];
   val = (e: Event) => (e.target as HTMLInputElement).value;
   setName(e: Event) { this.store.S.settings.name = this.val(e).trim(); this.store.commit(); }

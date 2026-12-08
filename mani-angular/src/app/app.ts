@@ -63,6 +63,5 @@ export class Splash {
 export class App {
   store = inject(Store);
   ic = ic; dock = DOCK;
-  constructor() { this.store.runRecurring(); this.store.runGoalAuto(); this.store.render(); }
   initial() { return ((this.store.S.settings.name || '').trim()[0] || 'P').toUpperCase(); }
 }
