@@ -3,6 +3,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Store } from './core/store';
 import { DOCK, ic } from './core/icons';
 import { DialogHost } from './dialogs';
+import { Login } from './auth';
 
 /** Startup splash: "Managing Assets Needs Intelligence" collapses to MANI, which becomes the logo. Plays once per session. */
 @Component({
@@ -43,9 +44,10 @@ export class Splash {
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, DialogHost, Splash],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, DialogHost, Splash, Login],
   host: { '(window:keydown.escape)': 'store.close()' },
   template: `<app-splash />
+    @if (!store.user()) {<app-login />} @else {
     <div id="app">
       <header id="top">
         <div class="brand" aria-label="MANI"><svg class="logo" viewBox="4 18 98 42" role="img" aria-label="MANI"><path d="M10.2 53.5V34.5L24.5 49.5L48 26M40 25H48.5V33.5M38.5 37V53.5M45 53.5L55.5 33.5L65.8 53.5M72.2 53.5V34.5L86.7 53.5V34.5M96 34.5V53.5"/></svg></div>
@@ -58,10 +60,11 @@ export class Splash {
     </div>
     <nav id="dock">@for (d of dock; track d[0]) {<a [routerLink]="'/' + d[0]" routerLinkActive="active"><span class="tile"><i [class]="ic(d[1])"></i></span>{{ d[2] }}</a>}</nav>
     <div id="modalRoot"><app-dialog-host /></div>
+    }
     <div id="toast" [class.show]="store.toastOn()">{{ store.toastMsg() }}</div>`
 })
 export class App {
   store = inject(Store);
   ic = ic; dock = DOCK;
-  initial() { return ((this.store.S.settings.name || '').trim()[0] || 'P').toUpperCase(); }
+  initial() { return ((this.store.S.settings.name || this.store.user()?.name || this.store.user()?.email || '').trim()[0] || 'P').toUpperCase(); }
 }

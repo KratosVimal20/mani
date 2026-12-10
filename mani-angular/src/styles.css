@@ -243,7 +243,17 @@ body.dark #splash{background-color:#0e1317;background-image:radial-gradient(700p
 .sp-words .w:nth-child(1) .g{--ar:31.6/42}.sp-words .w:nth-child(2) .g{--ar:25/42}.sp-words .w:nth-child(3) .g{--ar:18.2/42}.sp-words .w:nth-child(4) .g{--ar:3.2/42}
 .sp-words .r{display:inline-block;overflow:hidden;animation:spCollapse 1s cubic-bezier(.65,0,.25,1) forwards;animation-delay:calc(1.6s + var(--k,0) * .07s)}
 .sp-words .head{animation:spPop .5s ease 2.85s}
-body.splashing #app,body.splashing #dock{opacity:0}
+body.splashing #app,body.splashing #dock,body.splashing .auth{opacity:0}
+/* ---------- login ---------- */
+.auth{min-height:100vh;display:grid;place-items:center;padding:24px 18px;transition:opacity .5s ease}
+.auth-card{width:100%;max-width:400px;margin:0;padding:28px 24px}
+.auth-card .logo{display:block;height:38px;width:auto;margin:0 auto 18px;fill:none;stroke:var(--text);stroke-width:3.2;stroke-linejoin:miter;stroke-miterlimit:2;stroke-linecap:butt}
+.auth-card h1{text-align:center;margin:0 0 4px;font-size:26px}
+.auth-card>.sub{text-align:center;margin-bottom:6px}
+.auth-card .btn.block{margin:18px 0 0}
+.auth-error{margin-top:12px;color:var(--expense,#c0392b);font-size:13px;text-align:center}
+.auth-switch{text-align:center;margin-top:16px;font-size:13px}
+.auth-switch a{color:var(--text);font-weight:600;cursor:pointer;text-decoration:underline}
 #app,#dock{transition:opacity .5s ease}
 @keyframes spIn{to{opacity:1}}
 @keyframes spCollapse{to{max-width:0;opacity:0}}

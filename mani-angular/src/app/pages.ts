@@ -377,6 +377,7 @@ export class Reports {
       <button type="button" class="btn" (click)="pickFile('csv', file)">Import CSV</button><button type="button" class="btn" (click)="pickFile('json', file)">Restore backup</button></div>
       <input type="file" hidden #file (change)="read(file)">
       <div class="sub" style="font-size:12px;margin-top:10px">CSV columns: date, type, wallet, category, amount, note, labels. Data is stored only in this browser — back it up regularly.</div></div>
+    <div class="card"><h2>Account</h2><div class="sub" style="font-size:13px">Logged in as {{ store.user()?.email }}</div><button type="button" class="btn" style="margin-top:10px" (click)="store.logout()">Log out</button></div>
     <div class="card"><h2>Server sync</h2><div class="sub" style="font-size:13px">{{ syncText() }}</div><button type="button" class="btn" style="margin-top:10px" (click)="store.connect()">Sync now</button></div>
     <div class="card"><h2>Danger zone</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" (click)="demo()">Load demo data</button><button type="button" class="btn danger" (click)="reset()">Erase everything</button></div></div>
   </div> }`

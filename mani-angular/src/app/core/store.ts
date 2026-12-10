@@ -8,6 +8,8 @@ import { Slice } from './charts';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /** Where the Spring Boot API lives. Override in the browser with localStorage 'mani.api' (e.g. your Render URL). */
 const API_URL = (localStorage.getItem('mani.api') || 'http://localhost:8080/api').replace(/\/$/, '');
+const TOKEN_KEY = 'mani.token', USER_KEY = 'mani.user';
+function readUser() { try { return localStorage.getItem(TOKEN_KEY) ? JSON.parse(localStorage.getItem(USER_KEY) || 'null') : null; } catch { return null; } }
 export interface Dialog { kind: string; data?: any }
 
 @Injectable({ providedIn: 'root' })
@@ -25,7 +27,8 @@ export class Store {
   private toastTimer: any;
 
   constructor() {
-    try { this.S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { this.S = null; }
+    // The browser copy is only kept (and trusted) while someone is logged in.
+    if (this.token) { try { this.S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { this.S = null; } }
     if (!this.S || !this.S.wallets) this.S = this.defaults();
     if (!this.S.goals) this.S.goals = [];
     this.migrateIcons();
@@ -35,6 +38,45 @@ export class Store {
     this.connect();
   }
 
+  /* ---------- login ---------- */
+  user = signal<{ id: string; email: string; name: string } | null>(readUser());
+  private get token(): string { return localStorage.getItem(TOKEN_KEY) || ''; }
+
+  /** Logs in or creates an account, then loads that account's data. Throws an Error with a message fit to show. */
+  async authenticate(mode: 'login' | 'register', email: string, password: string, name = '') {
+    let r: Response;
+    try {
+      r = await fetch(API_URL + '/auth/' + mode, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, name }) });
+    } catch { throw new Error('Cannot reach the server. Check that the API is running.'); }
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(body.error || 'Something went wrong (' + r.status + ')');
+    this.resetSession();
+    localStorage.setItem(TOKEN_KEY, body.token);
+    localStorage.setItem(USER_KEY, JSON.stringify(body.user));
+    this.user.set(body.user);
+    this.S = this.defaults();
+    this.pendingName = name.trim();
+    if (this.pendingName) this.S.settings.name = this.pendingName;
+    await this.connect(); // loads this account's data, or saves the fresh defaults for a brand-new account
+  }
+
+  logout(expired = false) {
+    this.resetSession();
+    localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY); localStorage.removeItem(KEY);
+    this.user.set(null);
+    this.S = this.defaults(); this.applyTheme();
+    this.dialog.set(null); this.ui.wallet = 'all'; this.ui.wSel = '';
+    this.router.navigateByUrl('/overview');
+    this.render();
+    if (expired) this.toast('Your session ended. Please log in again.');
+  }
+
+  private resetSession() {
+    clearTimeout(this.pushTimer); clearTimeout(this.retryTimer);
+    this.ready = false; this.dirty = false; this.ranSchedules = false;
+    this.syncState.set('connecting');
+  }
+
   /* ---------- server sync ----------
      The browser copy (localStorage) always works, so the app opens instantly and keeps working offline.
      When the API is reachable, the server copy is loaded on start and every change is pushed back (debounced). */
@@ -42,19 +84,22 @@ export class Store {
   private ready = false;   // true once the first load from the server succeeded
   private dirty = false;   // local edits made while the server was unreachable
   private ranSchedules = false;
+  private pendingName = '';       // the name typed at sign-up, applied if the account has none yet
+  private queuePushLater = false; // a change made while loading that still has to be saved
   private pushTimer: any;
   private retryTimer: any;
 
   private async req(path: string, init: RequestInit = {}): Promise<any> {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    const key = localStorage.getItem('mani.apiKey'); if (key) headers['X-API-Key'] = key;
+    const headers: Record<string, string> = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + this.token };
     const r = await fetch(API_URL + path, { ...init, headers });
+    if (r.status === 401) { this.logout(true); throw new Error('not logged in'); }
     if (!r.ok) throw new Error(await r.text());
     return r.json();
   }
   private push() { return this.req('/state', { method: 'PUT', body: JSON.stringify(this.S) }); }
 
   async connect() {
+    if (!this.token) return;
     clearTimeout(this.retryTimer);
     this.syncState.set('connecting');
     try {
@@ -63,10 +108,15 @@ export class Store {
       else {
         const d = this.defaults();
         this.S = { ...d, ...remote, settings: { ...d.settings, ...remote.settings } };
-        this.migrateIcons(); localStorage.setItem(KEY, JSON.stringify(this.S)); this.applyTheme();
+        this.migrateIcons(); this.applyTheme();
+        if (this.pendingName && !this.S.settings.name) { this.S.settings.name = this.pendingName; this.queuePushLater = true; }
+        localStorage.setItem(KEY, JSON.stringify(this.S));
       }
+      this.pendingName = '';
       this.dirty = false; this.ready = true; this.syncState.set('synced');
+      if (this.queuePushLater) { this.queuePushLater = false; this.queuePush(); }
     } catch {
+      if (!this.token) return; // logged out meanwhile
       this.syncState.set('offline');
       this.retryTimer = setTimeout(() => this.connect(), 15000);
     }
@@ -99,7 +149,7 @@ export class Store {
     };
   }
   migrateIcons() { [...this.S.categories, ...this.S.wallets, ...(this.S.goals || [])].forEach((x: any) => { x.icon = iconName(x.icon); }); }
-  save() { localStorage.setItem(KEY, JSON.stringify(this.S)); this.queuePush(); }
+  save() { if (!this.token) return; localStorage.setItem(KEY, JSON.stringify(this.S)); this.queuePush(); }
   /** Save and re-render. */
   commit() { this.save(); this.render(); }
   render() { this.rev.update(n => n + 1); }

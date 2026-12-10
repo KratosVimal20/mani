@@ -34,10 +34,10 @@ npm run build    # production build in mani-angular/dist/
 
 ### Backend
 
-The backend is a separate repository, **mani-api** (Spring Boot + Neon Postgres); see its README for setup and the endpoints. This app works without it, from browser storage. When the API is reachable it loads from it on start and saves every change to it (Settings → Server sync shows the status).
+The backend is a separate repository, **mani-api** (Spring Boot + Neon Postgres); see its README for setup and the endpoints. The app shows a login screen first: create an account or log in, and each account keeps its own data. Data is saved to the API on every change (Settings → Server sync shows the status) and cached in browser storage so it still opens offline.
 
 - The app looks for the API at `http://localhost:8080/api`. To use another address, run `localStorage.setItem('mani.api', 'https://your-api/api')` in the browser console.
-- If the API has `MANI_API_KEY` set, run `localStorage.setItem('mani.apiKey', '...')` too.
+- Log out from Settings → Account. This also clears the local copy of the data.
 
 ### Sample data
 
