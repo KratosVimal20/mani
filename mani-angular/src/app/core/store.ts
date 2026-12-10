@@ -168,15 +168,20 @@ export class Store {
   cById = (id: string) => this.S.categories.find((c: any) => c.id === id);
   gById = (id: string) => this.S.goals.find((g: any) => g.id === id);
   main = () => this.S.settings.currency as string;
+  /** Number formatter for a currency; Malaysian ringgit always shows as "RM" whatever the browser locale. */
+  private nf(cur?: string) {
+    const currency = cur || this.main();
+    return new Intl.NumberFormat(undefined, { style: 'currency', currency, ...(currency === 'MYR' ? { currencyDisplay: 'narrowSymbol' as const } : {}) });
+  }
   fmt = (n: number, cur?: string): string => {
-    try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur || this.main() }).format(n); }
+    try { return this.nf(cur).format(n); }
     catch { return (cur || '') + ' ' + n.toFixed(2); }
   };
   /** Money as HTML with lighter decimals (use with [innerHTML]). */
   fmtH = (n: number, cur?: string): string => {
     try {
       let html = '', dec = false;
-      for (const p of new Intl.NumberFormat(undefined, { style: 'currency', currency: cur || this.main() }).formatToParts(n)) {
+      for (const p of this.nf(cur).formatToParts(n)) {
         if (p.type === 'decimal') dec = true;
         html += dec && (p.type === 'decimal' || p.type === 'fraction') ? `<span class="dec">${esc(p.value)}</span>` : esc(p.value);
       }

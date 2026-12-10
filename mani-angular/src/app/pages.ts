@@ -379,7 +379,6 @@ export class Reports {
       <div class="sub" style="font-size:12px;margin-top:10px">CSV columns: date, type, wallet, category, amount, note, labels. Data is stored only in this browser — back it up regularly.</div></div>
     <div class="card"><h2>Account</h2><div class="sub" style="font-size:13px">Logged in as {{ store.user()?.email }}</div><button type="button" class="btn" style="margin-top:10px" (click)="store.logout()">Log out</button></div>
     <div class="card"><h2>Server sync</h2><div class="sub" style="font-size:13px">{{ syncText() }}</div><button type="button" class="btn" style="margin-top:10px" (click)="store.connect()">Sync now</button></div>
-    <div class="card"><h2>Danger zone</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" (click)="demo()">Load demo data</button><button type="button" class="btn danger" (click)="reset()">Erase everything</button></div></div>
   </div> }`
 })
 export class Settings {
@@ -397,8 +396,6 @@ export class Settings {
     const file = f.files?.[0]; if (!file) return;
     const rd = new FileReader(); rd.onload = () => { const t = String(rd.result); if (this.mode === 'csv') this.store.importCsv(t); else this.store.importJson(t); }; rd.readAsText(file);
   }
-  demo() { if (confirm('This replaces all current data with sample data.')) this.store.demo(); }
-  reset() { if (confirm('Erase ALL data permanently?')) this.store.reset(); }
 }
 
 void download; void prevRange; void shortDate;

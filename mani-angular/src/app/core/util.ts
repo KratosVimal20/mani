@@ -2,7 +2,7 @@
 
 export const KEY = 'pocketwise.v1';
 export const COLORS = ['#2bb673', '#3b82f6', '#8b5cf6', '#ec4899', '#ef4444', '#f97316', '#eab308', '#14b8a6', '#64748b', '#a16207'];
-export const CURRENCIES = ['USD', 'EUR', 'GBP', 'INR', 'JPY', 'CAD', 'AUD', 'CHF', 'CNY', 'MXN', 'BRL', 'SEK', 'NZD', 'SGD', 'AED', 'ZAR'];
+export const CURRENCIES = ['USD', 'EUR', 'GBP', 'INR', 'JPY', 'CAD', 'AUD', 'CHF', 'CNY', 'MXN', 'BRL', 'SEK', 'NZD', 'SGD', 'MYR', 'AED', 'ZAR'];
 export const PERIODS: [string, string][] = [['week', 'This week'], ['month', 'This month'], ['lastmonth', 'Last month'], ['30', 'Last 30 days'], ['year', 'This year'], ['all', 'All time']];
 export const PNAME: Record<string, string> = { week: 'last week', month: 'last month', lastmonth: 'prior month', '30': 'prior 30 days', year: 'last year' };
 export const WK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
