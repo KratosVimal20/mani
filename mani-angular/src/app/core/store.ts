@@ -7,7 +7,8 @@ import { Slice } from './charts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /** Where the Spring Boot API lives. Override in the browser with localStorage 'mani.api' (e.g. your Render URL). */
-const API_URL = (localStorage.getItem('mani.api') || 'http://localhost:8080/api').replace(/\/$/, '');
+const DEFAULT_API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:8080/api' : 'https://mani-api-9a1s.onrender.com/api';
+const API_URL = (localStorage.getItem('mani.api') || DEFAULT_API).replace(/\/$/, '');
 const TOKEN_KEY = 'mani.token', USER_KEY = 'mani.user';
 function readUser() { try { return localStorage.getItem(TOKEN_KEY) ? JSON.parse(localStorage.getItem(USER_KEY) || 'null') : null; } catch { return null; } }
 export interface Dialog { kind: string; data?: any }

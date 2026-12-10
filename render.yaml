@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: mani
+    runtime: static
+    rootDir: mani-angular
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist/mani-angular/browser
+    autoDeploy: true
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
