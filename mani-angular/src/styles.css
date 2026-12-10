@@ -253,6 +253,13 @@ body.splashing #app,body.splashing #dock,body.splashing .auth{opacity:0}
 .auth-card .btn.block{margin:18px 0 0}
 .auth-error{margin-top:12px;color:var(--expense,#c0392b);font-size:13px;text-align:center}
 .auth-switch{text-align:center;margin-top:16px;font-size:13px}
+.setup{max-width:440px}
+.setup-step{text-align:center;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}
+.pick.two{grid-template-columns:repeat(2,1fr)}
+.pick button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border-radius:14px;border:1.5px solid var(--line,rgba(120,130,150,.25));background:transparent;color:var(--text);font:inherit;font-size:13px;cursor:pointer}
+.pick button i{font-size:22px}
+.pick button.on{border-color:var(--text);font-weight:600}
 .auth-switch a{color:var(--text);font-weight:600;cursor:pointer;text-decoration:underline}
 #app,#dock{transition:opacity .5s ease}
 @keyframes spIn{to{opacity:1}}

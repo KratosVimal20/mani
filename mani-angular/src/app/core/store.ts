@@ -34,7 +34,7 @@ export class Store {
     if (!this.S.goals) this.S.goals = [];
     this.migrateIcons();
     this.save(); // persists migrated icons right away
-    this.applyTheme();
+    this.applyTheme(); this.syncSetup();
     this.dirty = false; // the save() above was only the icon migration, not a user edit
     this.connect();
   }
@@ -65,7 +65,7 @@ export class Store {
     this.resetSession();
     localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY); localStorage.removeItem(KEY);
     this.user.set(null);
-    this.S = this.defaults(); this.applyTheme();
+    this.S = this.defaults(); this.applyTheme(); this.syncSetup();
     this.dialog.set(null); this.ui.wallet = 'all'; this.ui.wSel = '';
     this.router.navigateByUrl('/overview');
     this.render();
@@ -105,6 +105,7 @@ export class Store {
     this.syncState.set('connecting');
     try {
       const remote = await this.req('/state');
+      if (!this.dirty && !remote.wallets?.length) this.S.settings.setup = true; // brand-new account: show the first-run setup
       if (this.dirty || !remote.wallets?.length) await this.push(); // first run, or offline edits: this browser's data wins
       else {
         const d = this.defaults();
@@ -113,7 +114,7 @@ export class Store {
         if (this.pendingName && !this.S.settings.name) { this.S.settings.name = this.pendingName; this.queuePushLater = true; }
         localStorage.setItem(KEY, JSON.stringify(this.S));
       }
-      this.pendingName = '';
+      this.pendingName = ''; this.syncSetup();
       this.dirty = false; this.ready = true; this.syncState.set('synced');
       if (this.queuePushLater) { this.queuePushLater = false; this.queuePush(); }
     } catch {
@@ -155,6 +156,17 @@ export class Store {
   commit() { this.save(); this.render(); }
   render() { this.rev.update(n => n + 1); }
   applyTheme() { document.body.classList.toggle('dark', this.S.settings.theme === 'dark'); }
+  /** True while a brand-new account still has to pick its theme, currency and first wallet. */
+  setupOn = signal(false);
+  syncSetup() { this.setupOn.set(this.S.settings.setup === true); }
+  /** Saves the first-run choices: name, theme, currency and the first wallet. */
+  finishSetup(o: { name: string; theme: string; currency: string; wallet: string; icon: string; start: number }) {
+    const S = this.S;
+    S.settings.name = o.name.trim(); S.settings.theme = o.theme; S.settings.currency = o.currency;
+    delete S.settings.setup;
+    Object.assign(S.wallets[0], { name: o.wallet.trim() || 'Cash', currency: o.currency, start: o.start || 0, icon: o.icon });
+    this.applyTheme(); this.syncSetup(); this.commit();
+  }
   toast(msg: string) {
     this.toastMsg.set(msg); this.toastOn.set(true);
     clearTimeout(this.toastTimer); this.toastTimer = setTimeout(() => this.toastOn.set(false), 2200);

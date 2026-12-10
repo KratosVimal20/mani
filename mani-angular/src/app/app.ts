@@ -1,9 +1,10 @@
-import { Component, ElementRef, afterNextRender, inject, signal, viewChild } from '@angular/core';
+﻿import { Component, ElementRef, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Store } from './core/store';
 import { DOCK, ic } from './core/icons';
 import { DialogHost } from './dialogs';
 import { Login } from './auth';
+import { Setup } from './setup';
 
 /** Startup splash: "Managing Assets Needs Intelligence" collapses to MANI, which becomes the logo. Plays once per session. */
 @Component({
@@ -44,10 +45,10 @@ export class Splash {
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, DialogHost, Splash, Login],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, DialogHost, Splash, Login, Setup],
   host: { '(window:keydown.escape)': 'store.close()' },
   template: `<app-splash />
-    @if (!store.user()) {<app-login />} @else {
+    @if (!store.user()) {<app-login />} @else if (store.setupOn()) {<app-setup />} @else {
     <div id="app">
       <header id="top">
         <div class="brand" aria-label="MANI"><svg class="logo" viewBox="4 18 98 42" role="img" aria-label="MANI"><path d="M10.2 53.5V34.5L24.5 49.5L48 26M40 25H48.5V33.5M38.5 37V53.5M45 53.5L55.5 33.5L65.8 53.5M72.2 53.5V34.5L86.7 53.5V34.5M96 34.5V53.5"/></svg></div>
