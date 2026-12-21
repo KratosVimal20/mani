@@ -206,15 +206,15 @@ export class Goals {
 @Component({
   selector: 'app-wallets',
   imports: [WalletCard],
-  template: `@if (store.rev() >= 0) { @let cur = current(); @let behind = behindList(cur);
+  template: `@if (store.rev() >= 0) { @let cur = current();
   <div class="head"><div><h1>Wallets</h1><div class="sub">Total {{ store.hideOn() ? '••••••' : store.fmt(store.totalBalance()) }}</div></div><button type="button" class="pill white" (click)="store.open('wallet')">New wallet</button></div>
-  <div class="stack" [style.padding-top.px]="behind.length * step">
-    @for (x of behind; track x.id; let k = $index) {
-      <div class="wglass behind" [style.--wc]="x.color" [style.top.px]="k * step" [style.left.px]="(behind.length - k) * 9" [style.right.px]="(behind.length - k) * 9" [style.opacity]="(0.5 + 0.15 * k).toFixed(2)" [style.z-index]="k" (click)="pickW(x.id)">
-        <div class="wg-top"><span class="wg-name"><span class="wg-ico"><i [class]="ico(x.icon)"></i></span>{{ x.name }}</span><span class="wg-cur">{{ x.currency }}</span></div></div>
-    }
+  <div class="wchips" role="tablist" aria-label="Choose a wallet">@for (x of store.S.wallets; track x.id) {
+    <button type="button" role="tab" class="wchip" [class.on]="x.id === cur.id" [attr.aria-selected]="x.id === cur.id" (click)="pickW(x.id)"><i [class]="ico(x.icon)"></i>{{ x.name }}</button>
+  }</div>
+  <div class="stack" (touchstart)="swipeStart($event)" (touchend)="swipeEnd($event)">
     <app-wallet-card [w]="cur" period="month" [front]="true" (click)="store.open('wallet', cur)" />
   </div>
+  @if (store.S.wallets.length > 1) {<div class="wdots" aria-hidden="true">@for (x of store.S.wallets; track x.id) {<i [class.on]="x.id === cur.id"></i>}</div>}
   <div class="wactions">
     <button type="button" class="circbtn" (click)="store.open('wallet', cur)"><span><i [class]="ic('edit')"></i></span>Edit wallet</button>
     <button type="button" class="circbtn" (click)="activity(cur)"><span><i [class]="ic('list')"></i></span>Activity</button>
@@ -223,10 +223,21 @@ export class Goals {
   <button type="button" class="btn white block" (click)="store.open('tx', { pre: { type: 'transfer', walletId: cur.id } })">Transfer money</button> }`
 })
 export class Wallets {
-  store = inject(Store); ic = ic; ico = ico; step = 22;
+  store = inject(Store); ic = ic; ico = ico;
+  private sx = 0; private sy = 0;
   current() { const ws = this.store.S.wallets, c = this.store.wById(this.store.ui.wSel) || ws[0]; this.store.ui.wSel = c.id; return c; }
-  behindList(cur: any) { return this.store.S.wallets.filter((x: any) => x.id !== cur.id).slice(0, 3).reverse(); }
-  pickW(id: string) { this.store.ui.wSel = id; this.store.render(); }
+  pickW(id: string) {
+    this.store.ui.wSel = id; this.store.render();
+    setTimeout(() => document.querySelector('.wchip.on')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }));
+  }
+  swipeStart(e: TouchEvent) { this.sx = e.touches[0].clientX; this.sy = e.touches[0].clientY; }
+  /** A clear sideways swipe on the card moves to the next or previous wallet. */
+  swipeEnd(e: TouchEvent) {
+    const dx = e.changedTouches[0].clientX - this.sx, dy = e.changedTouches[0].clientY - this.sy;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const ws = this.store.S.wallets, i = ws.findIndex((w: any) => w.id === this.current().id), n = ws[i + (dx < 0 ? 1 : -1)];
+    if (n) this.pickW(n.id);
+  }
   activity(cur: any) { this.store.ui.fWallet = cur.id; this.store.go('transactions'); }
 }
 

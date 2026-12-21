@@ -6,7 +6,7 @@ body.dark{--bg:#0e1317;--card:#1a2027;--glass:rgba(34,42,50,.62);--glass-b:rgba(
 app-overview,app-transactions,app-budgets,app-goals,app-wallets,app-categories,app-recurring,app-reports,app-settings{display:block}
 body{margin:0;min-height:100vh;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);font-size:14px;-webkit-font-smoothing:antialiased;background-color:#dfe9ef;background-image:radial-gradient(900px 420px at 85% -60px,rgba(255,255,255,.95),transparent 70%),radial-gradient(700px 380px at -10% 140px,rgba(255,255,255,.7),transparent 70%),linear-gradient(180deg,#b9d1de 0,#d3e3eb 340px,#e8f0f3 680px,#f1f6f7 100%);background-attachment:fixed}
 body.dark{background-color:#0e1317;background-image:radial-gradient(800px 380px at 85% -60px,rgba(110,150,180,.18),transparent 70%),linear-gradient(180deg,#16222b 0,#10181e 400px,#0d1216 100%)}
-#app{max-width:720px;margin:0 auto;padding:0 18px}
+#app{max-width:720px;margin:0 auto;padding:env(safe-area-inset-top) 18px 0}
 #top{display:flex;align-items:center;gap:10px;padding:18px 0 4px}
 .brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:17px;flex:1;letter-spacing:-.2px}
 .brand .logo{height:34px;width:auto;fill:none;stroke:var(--text);stroke-width:3.2;stroke-linejoin:miter;stroke-miterlimit:2;stroke-linecap:butt}
@@ -149,7 +149,16 @@ body.dark .badge.down{background:#40201f;color:#ff8a83}
 .stack{position:relative}
 .stack .wglass{width:100%;max-width:none;scroll-snap-align:none}
 .stack .wglass.front{z-index:10}
-.stack .wglass.behind{position:absolute;height:130px;min-height:0;box-shadow:none;pointer-events:auto}
+.wchips{display:flex;gap:8px;overflow-x:auto;margin:0 -4px 14px;padding:2px 4px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.wchips::-webkit-scrollbar{display:none}
+.wchip{flex:none;display:flex;align-items:center;gap:7px;padding:9px 14px;border-radius:999px;border:1.5px solid var(--line,rgba(120,130,150,.25));background:rgba(255,255,255,.55);color:var(--text);font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
+body.dark .wchip{background:rgba(255,255,255,.06)}
+.wchip i{font-size:17px}
+.wchip.on{background:var(--ink,#0b0d10);color:#fff;border-color:transparent;font-weight:600}
+body.dark .wchip.on{background:#eef3f7;color:#12161c}
+.wdots{display:flex;justify-content:center;gap:6px;margin-top:12px}
+.wdots i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.2}
+.wdots i.on{opacity:.8;width:16px;border-radius:3px}
 .wactions{display:flex;justify-content:space-around;margin:22px 0}
 .circbtn{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;font:inherit;font-size:13px;cursor:pointer;color:var(--text)}
 .circbtn span{width:56px;height:56px;border-radius:50%;background:var(--card);box-shadow:var(--shadow);display:grid;place-items:center;font-size:23px}
@@ -174,7 +183,7 @@ table{width:100%;border-collapse:collapse}
 td,th{padding:9px 6px;text-align:left;border-bottom:1px solid var(--line)}
 i[class*="ph-"]{line-height:1;display:inline-block}
 /* bottom bar */
-#dock{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:720px;display:flex;justify-content:space-around;padding:10px 6px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.8);backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3);border-radius:28px 28px 0 0;box-shadow:0 -8px 30px rgba(40,70,100,.1);z-index:40}
+#dock{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:calc(100% - 24px);max-width:720px;display:flex;justify-content:space-around;padding:9px 6px;background:rgba(255,255,255,.8);backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3);border-radius:30px;border:1px solid var(--glass-b);box-shadow:0 8px 30px rgba(40,70,100,.16);z-index:40}
 body.dark #dock{background:rgba(24,31,38,.82)}
 #dock a{text-decoration:none;flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted);cursor:pointer;font-weight:500}
 #dock a .tile{width:40px;height:36px;border-radius:13px;display:grid;place-items:center;transition:.2s}
