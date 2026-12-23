@@ -61,6 +61,18 @@ export class Store {
     await this.connect(); // loads this account's data, or saves the fresh defaults for a brand-new account
   }
 
+  /** Asks the server to email a password reset link. It answers the same way whether or not the email has an account. */
+  async forgotPassword(email: string) { await this.authCall('forgot', { email }); }
+  /** Sets a new password using the token from the emailed link. */
+  async resetPassword(token: string, password: string) { await this.authCall('reset', { token, password }); }
+  private async authCall(path: string, payload: object) {
+    let r: Response;
+    try { r = await fetch(API_URL + '/auth/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }); }
+    catch { throw new Error('Cannot reach the server. Check that the API is running.'); }
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(body.error || 'Something went wrong (' + r.status + ')');
+  }
+
   logout(expired = false) {
     this.resetSession();
     localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY); localStorage.removeItem(KEY);

@@ -208,13 +208,10 @@ export class Goals {
   imports: [WalletCard],
   template: `@if (store.rev() >= 0) { @let cur = current();
   <div class="head"><div><h1>Wallets</h1><div class="sub">Total {{ store.hideOn() ? '••••••' : store.fmt(store.totalBalance()) }}</div></div><button type="button" class="pill white" (click)="store.open('wallet')">New wallet</button></div>
-  <div class="wchips" role="tablist" aria-label="Choose a wallet">@for (x of store.S.wallets; track x.id) {
-    <button type="button" role="tab" class="wchip" [class.on]="x.id === cur.id" [attr.aria-selected]="x.id === cur.id" (click)="pickW(x.id)"><i [class]="ico(x.icon)"></i>{{ x.name }}</button>
-  }</div>
-  <div class="stack" (touchstart)="swipeStart($event)" (touchend)="swipeEnd($event)">
-    <app-wallet-card [w]="cur" period="month" [front]="true" (click)="store.open('wallet', cur)" />
-  </div>
-  @if (store.S.wallets.length > 1) {<div class="wdots" aria-hidden="true">@for (x of store.S.wallets; track x.id) {<i [class.on]="x.id === cur.id"></i>}</div>}
+  <div class="wwrap"><div class="wtrack" #track (scroll)="onScroll()">
+    @for (x of store.S.wallets; track x.id) {<app-wallet-card [w]="x" period="month" [sel]="x.id === cur.id" (click)="tap(x)" />}
+  </div></div>
+  @if (store.S.wallets.length > 1) {<div class="wdots">@for (x of store.S.wallets; track x.id) {<button type="button" [class.on]="x.id === cur.id" [attr.aria-label]="'Show ' + x.name" (click)="goTo(x.id)"></button>}</div>}
   <div class="wactions">
     <button type="button" class="circbtn" (click)="store.open('wallet', cur)"><span><i [class]="ic('edit')"></i></span>Edit wallet</button>
     <button type="button" class="circbtn" (click)="activity(cur)"><span><i [class]="ic('list')"></i></span>Activity</button>
@@ -224,20 +221,25 @@ export class Goals {
 })
 export class Wallets {
   store = inject(Store); ic = ic; ico = ico;
-  private sx = 0; private sy = 0;
+  track = viewChild<ElementRef<HTMLElement>>('track');
+  constructor() { afterNextRender(() => this.scrollToSel(false)); }
   current() { const ws = this.store.S.wallets, c = this.store.wById(this.store.ui.wSel) || ws[0]; this.store.ui.wSel = c.id; return c; }
-  pickW(id: string) {
-    this.store.ui.wSel = id; this.store.render();
-    setTimeout(() => document.querySelector('.wchip.on')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }));
+  private slides() { return Array.from(this.track()?.nativeElement.querySelectorAll<HTMLElement>('.wglass') ?? []); }
+  private scrollToSel(smooth: boolean) {
+    const t = this.track()?.nativeElement, i = this.store.S.wallets.findIndex((w: any) => w.id === this.store.ui.wSel), s = this.slides()[Math.max(i, 0)];
+    if (t && s) t.scrollTo({ left: s.offsetLeft + s.offsetWidth / 2 - t.clientWidth / 2, behavior: smooth ? 'smooth' : 'instant' });
   }
-  swipeStart(e: TouchEvent) { this.sx = e.touches[0].clientX; this.sy = e.touches[0].clientY; }
-  /** A clear sideways swipe on the card moves to the next or previous wallet. */
-  swipeEnd(e: TouchEvent) {
-    const dx = e.changedTouches[0].clientX - this.sx, dy = e.changedTouches[0].clientY - this.sy;
-    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-    const ws = this.store.S.wallets, i = ws.findIndex((w: any) => w.id === this.current().id), n = ws[i + (dx < 0 ? 1 : -1)];
-    if (n) this.pickW(n.id);
+  /** While swiping, whichever card is nearest the middle becomes the selected wallet. */
+  onScroll() {
+    const t = this.track()?.nativeElement; if (!t) return;
+    const mid = t.scrollLeft + t.clientWidth / 2, ws = this.store.S.wallets;
+    let best = 0, dist = Infinity;
+    this.slides().forEach((s, i) => { const d = Math.abs(s.offsetLeft + s.offsetWidth / 2 - mid); if (d < dist) { dist = d; best = i; } });
+    if (ws[best] && ws[best].id !== this.store.ui.wSel) { this.store.ui.wSel = ws[best].id; this.store.render(); }
   }
+  goTo(id: string) { this.store.ui.wSel = id; this.store.render(); this.scrollToSel(true); }
+  /** Tapping the centred card edits it; tapping a card peeking in from the side brings it to the middle. */
+  tap(w: any) { if (w.id === this.store.ui.wSel) this.store.open('wallet', w); else this.goTo(w.id); }
   activity(cur: any) { this.store.ui.fWallet = cur.id; this.store.go('transactions'); }
 }
 
