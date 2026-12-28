@@ -11,10 +11,15 @@ export const iconName = (v: unknown): string => /^[a-z0-9-]+$/.test(String(v || 
 export const ico = (v: unknown) => `ph-light ph-${iconName(v)}`;
 
 /* UI icon names used by the shell. */
-const IC: Record<string, string> = { home: 'house', list: 'receipt', wallet: 'wallet', target: 'target', flow: 'chart-line-up', menu: 'text-align-left', bell: 'bell', plus: 'plus', in: 'arrow-down-left', out: 'arrow-up-right', swap: 'arrows-left-right', clock: 'clock-counter-clockwise', tag: 'tag', repeat: 'repeat', gear: 'gear-six', moon: 'moon', goal: 'piggy-bank', spark: 'sparkle', eye: 'eye', eyeOff: 'eye-slash', search: 'magnifying-glass', filter: 'sliders-horizontal', more: 'dots-three-vertical', edit: 'pencil-simple', stats: 'chart-bar' };
+const IC: Record<string, string> = { home: 'house', list: 'receipt', wallet: 'wallet', target: 'target', flow: 'chart-line-up', menu: 'text-align-left', bell: 'bell', plus: 'plus', in: 'arrow-down-left', out: 'arrow-up-right', swap: 'arrows-left-right', clock: 'clock-counter-clockwise', tag: 'tag', repeat: 'repeat', gear: 'gear-six', moon: 'moon', goal: 'piggy-bank', spark: 'sparkle', eye: 'eye', eyeOff: 'eye-slash', search: 'magnifying-glass', filter: 'sliders-horizontal', more: 'dots-three-vertical', edit: 'pencil-simple', stats: 'chart-bar', sun: 'sun', logout: 'sign-out', next: 'caret-right', down: 'download-simple', up: 'upload-simple', shield: 'shield-check' };
 export const ic = (n: string) => `ph-light ph-${IC[n] || 'circle'}`;
 
-export const DOCK: [string, string, string][] = [['transactions', 'list', 'Activity'], ['budgets', 'target', 'Budgets'], ['overview', 'home', 'Home'], ['goals', 'goal', 'Goals'], ['reports', 'stats', 'Analytics']];
+/** Side navigation on desktops: [group title, [route, icon, label][]]. */
+export const NAV: [string, [string, string, string][]][] = [
+  ['', [['overview', 'home', 'Home'], ['transactions', 'list', 'Activity'], ['reports', 'stats', 'Analytics']]],
+  ['Plan', [['budgets', 'target', 'Budgets'], ['goals', 'goal', 'Goals'], ['recurring', 'repeat', 'Recurring']]],
+  ['Manage', [['wallets', 'wallet', 'Wallets'], ['categories', 'tag', 'Categories'], ['settings', 'gear', 'Settings']]]
+];
 
 /* Every icon in the bundled Phosphor Light stylesheet (falls back to the curated list). */
 let all: string[] | undefined;

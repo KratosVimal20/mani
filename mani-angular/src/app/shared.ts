@@ -22,21 +22,35 @@ export class FormShell {
   title = input('');
   saveLabel = input('Save');
   deletable = input(false);
+  deleteText = input('Delete this item?');
   save = output<void>();
   remove = output<void>();
   back(e: MouseEvent) { if ((e.target as HTMLElement).classList.contains('back')) this.store.close(); }
   submit(e: Event) { e.preventDefault(); this.save.emit(); }
-  del() { if (confirm('Delete this item?')) { this.remove.emit(); this.store.close(); } }
+  async del() { if (await this.store.ask(this.deleteText())) { this.remove.emit(); this.store.close(); } }
 }
 
 /** Dialog frame for sheets (menu, alerts, goal detail): a title and content. */
 @Component({
   selector: 'app-sheet-shell',
-  template: `<div class="back" (mousedown)="back($event)"><div class="modal sheet"><h2><ng-content select="[sheet-title]" /></h2><ng-content /></div></div>`
+  template: `<div class="back" [class.pop]="pop()" (mousedown)="back($event)"><div class="modal sheet"><h2><ng-content select="[sheet-title]" /></h2><ng-content /></div></div>`
 })
 export class SheetShell {
   store = inject(Store);
+  /** Opens as a small menu under the top-right corner on tablets and desktops. */
+  pop = input(false);
   back(e: MouseEvent) { if ((e.target as HTMLElement).classList.contains('back')) this.store.close(); }
+}
+
+/** The "are you sure?" box behind store.ask(). */
+@Component({
+  selector: 'app-question',
+  template: `@if (store.question(); as q) {<div class="back ask" (mousedown)="back($event)"><div class="modal" role="alertdialog" aria-modal="true"><p>{{ q.text }}</p>
+    <div class="actions"><button type="button" class="btn" (click)="store.answer(false)">Cancel</button><button type="button" class="btn primary danger" (click)="store.answer(true)">{{ q.yes }}</button></div></div></div>}`
+})
+export class QuestionBox {
+  store = inject(Store);
+  back(e: MouseEvent) { if ((e.target as HTMLElement).classList.contains('back')) this.store.answer(false); }
 }
 
 @Component({

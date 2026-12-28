@@ -9,7 +9,8 @@ import { Slice } from './charts';
 /** Where the Spring Boot API lives. Override in the browser with localStorage 'mani.api' (e.g. your Render URL). */
 const DEFAULT_API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:8080/api' : 'https://mani-api-9a1s.onrender.com/api';
 const API_URL = (localStorage.getItem('mani.api') || DEFAULT_API).replace(/\/$/, '');
-const TOKEN_KEY = 'mani.token', USER_KEY = 'mani.user';
+const TOKEN_KEY = 'mani.token', USER_KEY = 'mani.user', DIRTY_KEY = 'mani.unsaved';
+const UI = { wallet: 'all', period: 'month', ptype: '', fWallet: 'all', fCat: '', fType: '', q: '', rType: 'expense', pInc: 'week', pExp: 'month', wSel: '', focusQ: false, showFilters: false };
 function readUser() { try { return localStorage.getItem(TOKEN_KEY) ? JSON.parse(localStorage.getItem(USER_KEY) || 'null') : null; } catch { return null; } }
 export interface Dialog { kind: string; data?: any }
 
@@ -24,7 +25,7 @@ export class Store {
   dialog = signal<Dialog | null>(null);
 
   S: any;
-  ui = { wallet: 'all', period: 'month', ptype: '', fWallet: 'all', fCat: '', fType: '', q: '', rType: 'expense', pInc: 'week', pExp: 'month', wSel: '', focusQ: false, showFilters: false };
+  ui = { ...UI };
   private toastTimer: any;
 
   constructor() {
@@ -33,10 +34,11 @@ export class Store {
     if (!this.S || !this.S.wallets) this.S = this.defaults();
     if (!this.S.goals) this.S.goals = [];
     this.migrateIcons();
-    this.save(); // persists migrated icons right away
+    if (this.token) localStorage.setItem(KEY, JSON.stringify(this.S)); // persists migrated icons right away
     this.applyTheme(); this.syncSetup();
-    this.dirty = false; // the save() above was only the icon migration, not a user edit
     this.connect();
+    // Coming back to the app picks up changes made on another device.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && this.ready && !this.dirty && !this.dialog() && !this.setupOn()) this.connect(); });
   }
 
   /* ---------- login ---------- */
@@ -76,11 +78,11 @@ export class Store {
     this.resetSession();
     localStorage.setItem(TOKEN_KEY, token);
     localStorage.setItem(USER_KEY, JSON.stringify(user));
-    this.user.set(user);
     this.S = this.defaults();
-    this.pendingName = name.trim();
+    this.pendingName = (name || user.name || '').trim();
     if (this.pendingName) this.S.settings.name = this.pendingName;
     await this.connect(); // loads this account's data, or saves the fresh defaults for a brand-new account
+    if (this.token) this.user.set(user); // shown only now, so the app opens with the real data in it
   }
 
   /** Asks the server to email a password reset link. It answers the same way whether or not the email has an account. */
@@ -95,12 +97,26 @@ export class Store {
     if (!r.ok) throw new Error(body.error || 'Something went wrong (' + r.status + ')');
   }
 
+  /** The Log out button: saves anything still waiting first, and asks before dropping changes that cannot be saved. */
+  async signOut() {
+    this.close();
+    clearTimeout(this.pushTimer); clearTimeout(this.retryTimer);
+    if (this.dirty) {
+      try { await this.push(); }
+      catch {
+        if (!this.token) return; // the session had already ended
+        if (!await this.ask('Your latest changes could not be saved because the server is not reachable. Log out and lose them?', 'Log out')) { this.ready = false; this.connect(); return; }
+      }
+    }
+    this.logout();
+  }
+
   logout(expired = false) {
     this.resetSession();
     localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY); localStorage.removeItem(KEY);
     this.user.set(null);
     this.S = this.defaults(); this.applyTheme(); this.syncSetup();
-    this.dialog.set(null); this.ui.wallet = 'all'; this.ui.wSel = '';
+    this.dialog.set(null); Object.assign(this.ui, UI);
     this.router.navigateByUrl('/overview');
     this.render();
     if (expired) this.toast('Your session ended. Please log in again.');
@@ -108,19 +124,20 @@ export class Store {
 
   private resetSession() {
     clearTimeout(this.pushTimer); clearTimeout(this.retryTimer);
-    this.ready = false; this.dirty = false; this.ranSchedules = false;
-    this.syncState.set('connecting');
+    this.ready = false; this.dirty = false; this.offline = false; this.ranSchedules = false;
   }
 
-  /* ---------- server sync ----------
-     The browser copy (localStorage) always works, so the app opens instantly and keeps working offline.
-     When the API is reachable, the server copy is loaded on start and every change is pushed back (debounced). */
-  syncState = signal<'connecting' | 'synced' | 'saving' | 'offline'>('connecting');
+  /* ---------- saving to the server ----------
+     Happens by itself: the browser copy (localStorage) makes the app open instantly and work offline,
+     the server copy is loaded on start, and every change is sent back shortly after it is made. */
   private ready = false;   // true once the first load from the server succeeded
-  private dirty = false;   // local edits made while the server was unreachable
+  private offline = false; // so the "no connection" message shows once, not on every retry
+  private edits = 0;
+  /** Changes the server does not have yet. Remembered across restarts, so closing the app right after an edit loses nothing. */
+  private get dirty() { return localStorage.getItem(DIRTY_KEY) === '1'; }
+  private set dirty(v: boolean) { if (v) localStorage.setItem(DIRTY_KEY, '1'); else localStorage.removeItem(DIRTY_KEY); }
   private ranSchedules = false;
   private pendingName = '';       // the name typed at sign-up, applied if the account has none yet
-  private queuePushLater = false; // a change made while loading that still has to be saved
   private pushTimer: any;
   private retryTimer: any;
 
@@ -131,12 +148,20 @@ export class Store {
     if (!r.ok) throw new Error(await r.text());
     return r.json();
   }
-  private push() { return this.req('/state', { method: 'PUT', body: JSON.stringify(this.S) }); }
+  private async push() {
+    const n = this.edits;
+    await this.req('/state', { method: 'PUT', body: JSON.stringify(this.S) });
+    if (n === this.edits) this.dirty = false; // otherwise something changed meanwhile and still has to go
+  }
+  private lost() {
+    this.ready = false;
+    if (!this.offline) { this.offline = true; this.toast('No connection. Changes are kept on this device.'); }
+    clearTimeout(this.retryTimer); this.retryTimer = setTimeout(() => this.connect(), 15000);
+  }
 
   async connect() {
     if (!this.token) return;
     clearTimeout(this.retryTimer);
-    this.syncState.set('connecting');
     try {
       const remote = await this.req('/state');
       if (!this.dirty && !remote.wallets?.length) this.S.settings.setup = true; // brand-new account: show the first-run setup
@@ -145,27 +170,25 @@ export class Store {
         const d = this.defaults();
         this.S = { ...d, ...remote, settings: { ...d.settings, ...remote.settings } };
         this.migrateIcons(); this.applyTheme();
-        if (this.pendingName && !this.S.settings.name) { this.S.settings.name = this.pendingName; this.queuePushLater = true; }
+        if (this.pendingName && !this.S.settings.name) { this.S.settings.name = this.pendingName; this.dirty = true; }
         localStorage.setItem(KEY, JSON.stringify(this.S));
       }
       this.pendingName = ''; this.syncSetup();
-      this.dirty = false; this.ready = true; this.syncState.set('synced');
-      if (this.queuePushLater) { this.queuePushLater = false; this.queuePush(); }
+      this.ready = true; this.offline = false;
+      if (this.dirty) this.queuePush();
     } catch {
       if (!this.token) return; // logged out meanwhile
-      this.syncState.set('offline');
-      this.retryTimer = setTimeout(() => this.connect(), 15000);
+      this.lost();
     }
     if (!this.ranSchedules) { this.ranSchedules = true; this.runRecurring(); this.runGoalAuto(); }
     this.render();
   }
   private queuePush() {
-    if (!this.ready) { this.dirty = true; return; }
-    this.syncState.set('saving');
+    this.edits++; this.dirty = true;
+    if (!this.ready) return; // connect() sends it
     clearTimeout(this.pushTimer);
     this.pushTimer = setTimeout(async () => {
-      try { await this.push(); this.syncState.set('synced'); }
-      catch { this.ready = false; this.dirty = true; this.syncState.set('offline'); this.retryTimer = setTimeout(() => this.connect(), 15000); }
+      try { await this.push(); } catch { if (this.token) this.lost(); }
     }, 700);
   }
 
@@ -206,7 +229,16 @@ export class Store {
     clearTimeout(this.toastTimer); this.toastTimer = setTimeout(() => this.toastOn.set(false), 2200);
   }
   open(kind: string, data?: any) { this.dialog.set({ kind, data }); }
-  close() { this.dialog.set(null); }
+  close() { if (this.question()) this.answer(false); else this.dialog.set(null); }
+  /** An in-app "are you sure?" box. Resolves to true when the person confirms. */
+  question = signal<{ text: string; yes: string } | null>(null);
+  private reply?: (ok: boolean) => void;
+  ask(text: string, yes = 'Delete') { this.reply?.(false); this.question.set({ text, yes }); return new Promise<boolean>(r => { this.reply = r; }); }
+  answer(ok: boolean) { const r = this.reply; this.reply = undefined; this.question.set(null); r?.(ok); }
+  /** What to call the person: their chosen name, else the account's name, else the start of the email. */
+  displayName = () => (this.S.settings.name || this.user()?.name || this.user()?.email?.split('@')[0] || '').trim() as string;
+  initial = () => (this.displayName()[0] || 'M').toUpperCase();
+  toggleTheme() { const s = this.S.settings; s.theme = s.theme === 'dark' ? 'light' : 'dark'; this.applyTheme(); this.commit(); }
   go(v: string) { this.router.navigateByUrl('/' + v); window.scrollTo(0, 0); }
 
   /* ---------- lookups & money ---------- */
@@ -456,9 +488,9 @@ export class Store {
   exportCsv() {
     const rows: any[][] = [['date', 'type', 'wallet', 'category', 'amount', 'note', 'labels', 'to_wallet', 'to_amount']];
     [...this.S.txs].sort((a: any, b: any) => a.date.localeCompare(b.date)).forEach((t: any) => rows.push([t.date, t.type, this.wById(t.walletId)?.name, this.cById(t.catId)?.name || '', t.amount, t.note, (t.labels || []).join(';'), this.wById(t.toWalletId)?.name || '', t.toAmount ?? '']));
-    download('pocketwise-transactions.csv', rows.map(r => r.map(csvCell).join(',')).join('\n'), 'text/csv');
+    download('mani-transactions.csv', rows.map(r => r.map(csvCell).join(',')).join('\n'), 'text/csv');
   }
-  exportJson() { download('pocketwise-backup.json', JSON.stringify(this.S, null, 2), 'application/json'); }
+  exportJson() { download('mani-backup.json', JSON.stringify(this.S, null, 2), 'application/json'); }
   importCsv(text: string) {
     const rows = parseCsv(text.replace(/^﻿/, '')); if (rows.length < 2) return this.toast('Empty file');
     const h = rows[0].map(x => x.trim().toLowerCase()), ix = (n: string) => h.indexOf(n);
@@ -485,11 +517,12 @@ export class Store {
     }
     this.commit(); this.toast(`Imported ${n}${skipped ? `, skipped ${skipped}` : ''}`);
   }
-  importJson(text: string) {
+  async importJson(text: string) {
     try {
-      const d = JSON.parse(text); if (!d.wallets || !d.txs || !d.categories) throw 0;
-      if (!confirm('Replace current data with this backup?')) return;
-      this.S = { ...this.defaults(), ...d }; this.migrateIcons(); this.applyTheme(); this.commit(); this.toast('Restored');
+      const d = JSON.parse(text); if (!d.wallets?.length || !d.txs || !d.categories) throw 0;
+      if (!await this.ask('Replace everything in the app with this backup?', 'Replace')) return;
+      const base = this.defaults();
+      this.S = { ...base, ...d, settings: { ...base.settings, ...d.settings } }; Object.assign(this.ui, UI); this.migrateIcons(); this.applyTheme(); this.commit(); this.toast('Restored');
     } catch { this.toast('Invalid backup file'); }
   }
   reset() { this.S = this.defaults(); this.commit(); this.applyTheme(); this.toast('Reset'); }

@@ -2,9 +2,9 @@
 import { Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Store } from './core/store';
-import { COLORS, CURRENCIES, nextDate, parseD, shortDate, today, uid } from './core/util';
+import { COLORS, CURRENCIES, longDate, nextDate, parseD, shortDate, today, uid } from './core/util';
 import { GOAL_ICONS, ICONS, WALLET_ICONS, ic, ico } from './core/icons';
-import { ColorPicker, FormShell, IconPicker, SheetShell } from './shared';
+import { ColorPicker, FormShell, IconPicker, QuestionBox, SheetShell } from './shared';
 
 /* ---------------- transaction ---------------- */
 @Component({
@@ -12,20 +12,21 @@ import { ColorPicker, FormShell, IconPicker, SheetShell } from './shared';
   imports: [FormsModule, FormShell],
   template: `<app-form-shell [title]="isNew ? 'New transaction' : 'Edit transaction'" [deletable]="!isNew" (save)="save()" (remove)="remove()">
     <div class="seg" style="width:100%;display:flex">@for (x of types; track x) {<button type="button" style="flex:1" [class.on]="m.type === x" (click)="setType(x)">{{ cap(x) }}</button>}</div>
-    <label>Wallet</label>
-    <select [(ngModel)]="m.walletId" name="walletId">@for (w of S.wallets; track w.id) {<option [value]="w.id">{{ w.name }} ({{ w.currency }})</option>}</select>
+    <div class="amtrow"><span>{{ store.wById(m.walletId)?.currency }}</span><input class="amtin" [(ngModel)]="m.amount" name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" aria-label="Amount" required></div>
+    <div class="row"><div><label>{{ m.type === 'transfer' ? 'From wallet' : 'Wallet' }}</label>
+    <select [(ngModel)]="m.walletId" name="walletId">@for (w of S.wallets; track w.id) {<option [value]="w.id">{{ w.name }} ({{ w.currency }})</option>}</select></div>
     @if (m.type === 'transfer') {<div><label>To wallet</label><select [(ngModel)]="m.toWalletId" name="toWalletId">@for (w of S.wallets; track w.id) {<option [value]="w.id">{{ w.name }} ({{ w.currency }})</option>}</select></div>}
-    <div class="row"><div><label>Amount</label><input [(ngModel)]="m.amount" name="amount" type="number" step="0.01" min="0.01" required></div>
-      @if (m.type === 'transfer') {<div><label>Received amount</label><input [(ngModel)]="m.toAmount" name="toAmount" type="number" step="0.01" min="0" placeholder="auto"></div>}</div>
-    @if (m.type !== 'transfer') {<div><label>Category</label><select [(ngModel)]="m.catId" name="catId"><option value="">Select…</option>@for (c of cats(); track c.id) {<option [value]="c.id">{{ c.name }}</option>}</select></div>}
-    <label>Date</label><input [(ngModel)]="m.date" name="date" type="date" required>
+    @if (m.type !== 'transfer') {<div><label>Category</label><select [(ngModel)]="m.catId" name="catId"><option value="">Select…</option>@for (c of cats(); track c.id) {<option [value]="c.id">{{ c.name }}</option>}</select></div>}</div>
+    <div class="row"><div><label>Date</label><input [(ngModel)]="m.date" name="date" type="date" required></div>
+    @if (m.type === 'transfer') {<div><label>Received amount</label><input [(ngModel)]="m.toAmount" name="toAmount" type="number" step="0.01" min="0" placeholder="auto"></div>}
+    @if (isNew && m.type !== 'transfer') {<div><label>Repeat</label><select [(ngModel)]="m.repeat" name="repeat"><option value="">Does not repeat</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></div>}</div>
     <label>Note</label><input [(ngModel)]="m.note" name="note" placeholder="Optional">
     <label>Labels (comma separated)</label><input [(ngModel)]="m.labels" name="labels" placeholder="e.g. vacation, work">
-    @if (isNew && m.type !== 'transfer') {<label>Repeat</label><select [(ngModel)]="m.repeat" name="repeat"><option value="">Does not repeat</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select>}
   </app-form-shell>`
 })
 export class TxForm {
-  store = inject(Store); S = this.store.S;
+  store = inject(Store);
+  get S() { return this.store.S; } // always the current data, even if it was reloaded while this form is open
   types = ['expense', 'income', 'transfer'];
   src: any = this.store.dialog()?.data?.tx || null;
   isNew = !this.src;
@@ -55,6 +56,7 @@ export class TxForm {
       S.txs.push(rec);
       if (m.repeat && m.type !== 'transfer') S.recurring.push({ id: uid(), type: m.type, walletId: rec.walletId, catId: rec.catId, amount, note: rec.note, labels: rec.labels, freq: m.repeat, next: nextDate(rec.date, m.repeat) });
     } else S.txs[S.txs.findIndex((x: any) => x.id === this.src.id)] = rec;
+    st.runRecurring(); // a repeat that starts in the past may already have more due
     st.commit(); st.close(); st.toast('Saved');
   }
   remove() { this.S.txs = this.S.txs.filter((x: any) => x.id !== this.src.id); this.store.commit(); this.store.toast('Deleted'); }
@@ -64,7 +66,7 @@ export class TxForm {
 @Component({
   selector: 'app-wallet-form',
   imports: [FormsModule, FormShell, ColorPicker, IconPicker],
-  template: `<app-form-shell [title]="isNew ? 'New wallet' : 'Edit wallet'" [deletable]="!isNew" (save)="save()" (remove)="remove()">
+  template: `<app-form-shell [title]="isNew ? 'New wallet' : 'Edit wallet'" [deletable]="!isNew" [deleteText]="deleteText" (save)="save()" (remove)="remove()">
     <label>Name</label><input [(ngModel)]="m.name" name="name" required>
     <div class="row"><div><label>Currency</label><select [(ngModel)]="m.currency" name="currency">@for (c of currencies; track c) {<option [value]="c">{{ c }}</option>}</select></div>
       <div><label>Starting balance</label><input [(ngModel)]="m.start" name="start" type="number" step="0.01"></div></div>
@@ -76,6 +78,8 @@ export class WalletForm {
   store = inject(Store); colors = COLORS; currencies = CURRENCIES; icons = WALLET_ICONS;
   src: any = this.store.dialog()?.data || null;
   isNew = !this.src;
+  private used = this.src ? this.store.lastTxs(this.src.id, Infinity).length : 0;
+  deleteText = `Delete this wallet${this.used ? ` and its ${this.used} transaction${this.used > 1 ? 's' : ''}` : ''}? This cannot be undone.`;
   m: any = { ...(this.src || { name: '', currency: this.store.main(), start: 0, color: COLORS[this.store.S.wallets.length % COLORS.length], icon: 'wallet' }) };
   save() {
     const S = this.store.S, rec = { id: this.src?.id || uid(), name: this.m.name.trim(), currency: this.m.currency, start: +this.m.start || 0, color: this.m.color, icon: this.m.icon };
@@ -87,7 +91,9 @@ export class WalletForm {
     if (S.wallets.length === 1) return this.store.toast('Keep at least one wallet');
     S.wallets = S.wallets.filter((x: any) => x.id !== w.id); S.txs = S.txs.filter((t: any) => t.walletId !== w.id && t.toWalletId !== w.id);
     S.recurring = S.recurring.filter((r: any) => r.walletId !== w.id); S.goals.forEach((g: any) => { if (g.walletId === w.id) g.walletId = ''; });
+    S.budgets.forEach((b: any) => { b.walletIds = (b.walletIds || []).filter((i: string) => i !== w.id); });
     if (this.store.ui.wallet === w.id) this.store.ui.wallet = 'all';
+    if (this.store.ui.fWallet === w.id) this.store.ui.fWallet = 'all';
     this.store.commit();
   }
 }
@@ -96,7 +102,7 @@ export class WalletForm {
 @Component({
   selector: 'app-cat-form',
   imports: [FormsModule, FormShell, ColorPicker, IconPicker],
-  template: `<app-form-shell [title]="isNew ? 'New ' + m.type + ' category' : 'Edit category'" [deletable]="!isNew" (save)="save()" (remove)="remove()">
+  template: `<app-form-shell [title]="isNew ? 'New ' + m.type + ' category' : 'Edit category'" [deletable]="!isNew" [deleteText]="deleteText" (save)="save()" (remove)="remove()">
     <label>Name</label><input [(ngModel)]="m.name" name="name" required>
     <label>Color</label><app-color-picker [colors]="colors" [(value)]="m.color" />
     <label>Icon</label><app-icon-picker [items]="icons" [(value)]="m.icon" />
@@ -107,6 +113,8 @@ export class CatForm {
   d: any = this.store.dialog()?.data || {};
   src: any = this.d.cat || null;
   isNew = !this.src;
+  private used = this.src ? this.store.S.txs.filter((t: any) => t.catId === this.src.id).length : 0;
+  deleteText = this.used ? `${this.used} transaction${this.used > 1 ? 's use' : ' uses'} this category and will become uncategorized. Delete it?` : 'Delete this category?';
   m: any = { ...(this.src || { name: '', type: this.d.type || 'expense', icon: ICONS[0], color: COLORS[1] }) };
   save() {
     const S = this.store.S, rec = { ...this.m, id: this.src?.id || uid(), name: this.m.name.trim() };
@@ -114,8 +122,8 @@ export class CatForm {
     this.store.commit(); this.store.close();
   }
   remove() {
-    const S = this.store.S, c = this.src, n = S.txs.filter((t: any) => t.catId === c.id).length;
-    if (n && !confirm(`${n} transaction(s) use this category and will become uncategorized. Continue?`)) return;
+    const S = this.store.S, c = this.src;
+    if (this.store.ui.fCat === c.id) this.store.ui.fCat = '';
     S.categories = S.categories.filter((x: any) => x.id !== c.id); S.budgets.forEach((b: any) => b.catIds = b.catIds.filter((i: string) => i !== c.id));
     this.store.commit();
   }
@@ -212,7 +220,7 @@ export class ContribForm {
     }
     (g.contribs ||= []).push(c);
     const rep = sign > 0 ? this.m.repeat : '';
-    if (rep) g.auto = { amount, freq: rep, next: nextDate(c.date, rep), mv };
+    if (rep) { g.auto = { amount, freq: rep, next: nextDate(c.date, rep), mv }; st.runGoalAuto(); }
     st.commit(); st.toast(rep ? `Money added · repeating ${rep}` : sign > 0 ? 'Money added' : 'Withdrawn');
     st.open('goalDetail', g.id);
   }
@@ -239,19 +247,19 @@ export class ContribForm {
       <div class="row" style="margin:14px 0"><button class="btn primary" (click)="store.open('contrib', { goalId: g.id, sign: 1 })">Add money</button><button class="btn" (click)="store.open('contrib', { goalId: g.id, sign: -1 })">Withdraw</button><button class="btn" (click)="store.open('goalForm', g)">Edit</button></div>
       <h2 style="font-size:14px">History</h2>
       @for (c of hist(g); track c.id) {<div class="list-row"><div class="grow"><b [class]="c.amount >= 0 ? 'inc' : 'exp'">{{ c.amount >= 0 ? '+' : '−' }}{{ store.fmt(abs(c.amount)) }}</b>
-        <div class="sub" style="font-size:12px">{{ c.date }}{{ c.note ? ' · ' + c.note : '' }}{{ c.auto ? ' · auto' : '' }}{{ c.txId ? ' · wallet' : '' }}</div></div><button class="btn sm danger" (click)="rm(g, c)">Remove</button></div>}
+        <div class="sub" style="font-size:12px">{{ day(c.date) }}{{ c.note ? ' · ' + c.note : '' }}{{ c.auto ? ' · auto' : '' }}{{ c.txId ? ' · wallet' : '' }}</div></div><button class="btn sm danger" (click)="rm(g, c)">Remove</button></div>}
       @empty {<div class="sub">Nothing yet. Add your first contribution.</div>}
     </app-sheet-shell> }`
 })
 export class GoalDetail {
-  store = inject(Store); ico = ico; ic = ic; min = Math.min; abs = Math.abs;
+  store = inject(Store); ico = ico; ic = ic; min = Math.min; abs = Math.abs; day = longDate;
   id: string = this.store.dialog()?.data;
   g = computed(() => { this.store.rev(); return this.store.gById(this.id); });
   hist = (g: any) => [...(g.contribs || [])].sort((a: any, b: any) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
   snooze(g: any) { this.store.open('snooze', { s: g.auto, title: g.name, back: g.id }); }
-  stop(g: any) { if (confirm('Stop automatic saving for this goal? Past contributions stay.')) { g.auto = null; this.store.commit(); } }
-  rm(g: any, c: any) {
-    if (!confirm('Remove this entry (and its wallet transaction, if any)?')) return;
+  async stop(g: any) { if (await this.store.ask('Stop automatic saving for this goal? Past contributions stay.', 'Stop')) { g.auto = null; this.store.commit(); } }
+  async rm(g: any, c: any) {
+    if (!await this.store.ask(c.txId ? 'Remove this entry and its wallet transaction?' : 'Remove this entry?', 'Remove')) return;
     if (c.txId) this.store.S.txs = this.store.S.txs.filter((t: any) => t.id !== c.txId);
     g.contribs = g.contribs.filter((x: any) => x.id !== c.id); this.store.commit();
   }
@@ -293,25 +301,28 @@ export class AlertsSheet {
 @Component({
   selector: 'app-menu',
   imports: [SheetShell],
-  template: `<app-sheet-shell><span sheet-title>Menu</span>
-    <a (click)="go('wallets')"><i [class]="ic('wallet')"></i> Wallets</a><a (click)="go('categories')"><i [class]="ic('tag')"></i> Categories</a>
-    <a (click)="go('recurring')"><i [class]="ic('repeat')"></i> Recurring</a><a (click)="go('settings')"><i [class]="ic('gear')"></i> Settings</a>
-    <a (click)="theme()"><i [class]="ic('moon')"></i> {{ store.S.settings.theme === 'dark' ? 'Light' : 'Dark' }} mode</a>
+  template: `<app-sheet-shell [pop]="true">
+    <div class="who"><span class="avatar">{{ store.initial() }}</span><div><b>{{ store.displayName() }}</b><div class="sub">{{ store.user()?.email }}</div></div></div>
+    <button type="button" class="mi nodesk" (click)="go('wallets')"><i [class]="ic('wallet')"></i>Wallets</button>
+    <button type="button" class="mi nodesk" (click)="go('categories')"><i [class]="ic('tag')"></i>Categories</button>
+    <button type="button" class="mi" (click)="go('settings')"><i [class]="ic('gear')"></i>Settings</button>
+    <button type="button" class="mi" (click)="theme()"><i [class]="ic(store.S.settings.theme === 'dark' ? 'sun' : 'moon')"></i>{{ store.S.settings.theme === 'dark' ? 'Light' : 'Dark' }} mode</button>
+    <button type="button" class="mi out" (click)="store.signOut()"><i [class]="ic('logout')"></i>Log out</button>
   </app-sheet-shell>`
 })
 export class MenuSheet {
   store = inject(Store); ic = ic;
   go(v: string) { this.store.close(); this.store.go(v); }
-  theme() { const s = this.store.S.settings; s.theme = s.theme === 'dark' ? 'light' : 'dark'; this.store.applyTheme(); this.store.commit(); this.store.close(); }
+  theme() { this.store.toggleTheme(); this.store.close(); }
 }
 
 /* ---------------- host: shows whichever dialog is open ---------------- */
 @Component({
   selector: 'app-dialog-host',
-  imports: [TxForm, WalletForm, CatForm, BudgetForm, GoalForm, ContribForm, GoalDetail, SnoozeSheet, AlertsSheet, MenuSheet],
+  imports: [QuestionBox, TxForm, WalletForm, CatForm, BudgetForm, GoalForm, ContribForm, GoalDetail, SnoozeSheet, AlertsSheet, MenuSheet],
   template: `@if (store.dialog(); as d) { @switch (d.kind) {
     @case ('tx') {<app-tx-form />} @case ('wallet') {<app-wallet-form />} @case ('cat') {<app-cat-form />} @case ('budget') {<app-budget-form />}
     @case ('goalForm') {<app-goal-form />} @case ('contrib') {<app-contrib-form />} @case ('goalDetail') {<app-goal-detail />}
-    @case ('snooze') {<app-snooze />} @case ('alerts') {<app-alerts />} @case ('menu') {<app-menu />} } }`
+    @case ('snooze') {<app-snooze />} @case ('alerts') {<app-alerts />} @case ('menu') {<app-menu />} } }<app-question />`
 })
 export class DialogHost { store = inject(Store); }

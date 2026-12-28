@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Component, ElementRef, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Store } from './core/store';
-import { PERIODS, download, periodRange, prevRange, shortDate } from './core/util';
-import { CURRENCIES } from './core/util';
+import { CURRENCIES, PERIODS, longDate, periodRange, shortDate } from './core/util';
 import { ic, ico } from './core/icons';
 import { donut, gauge, hatchBars, line, waveChart } from './core/charts';
 import { TrustPipe } from './shared';
@@ -42,11 +42,12 @@ export class WalletCard {
           <div class="info"><b>{{ v.title }}</b><small>{{ v.sub }}</small>@for (l of t.labels || []; track l) {<span class="chip">#{{ l }}</span>}</div>
           <div class="amtc"><div class="amt" [innerHTML]="v.amt"></div><small [class]="'tag ' + t.type">{{ v.tag }}</small></div>
         </div> }
-    } @empty {<div class="empty">No transactions yet.</div>} }`
+    } @empty {<div class="empty">{{ empty() }}</div>} }`
 })
 export class TxList {
   store = inject(Store);
   list = input.required<any[]>();
+  empty = input('No transactions yet.');
   limit = input(0);
   groups = computed(() => { const l = this.list(); return this.store.txGroups(this.limit() ? l.slice(0, this.limit()) : l); });
   vm(t: any) {
@@ -60,48 +61,58 @@ export class TxList {
   }
 }
 
+/** Budgets, Goals and Recurring share one phone tab ("Plan"); this switches between them. Desktops use the side navigation. */
+@Component({
+  selector: 'app-plan-tabs',
+  imports: [RouterLink, RouterLinkActive],
+  template: `<nav class="ptabs" aria-label="Plan"><a routerLink="/budgets" routerLinkActive="on">Budgets</a><a routerLink="/goals" routerLinkActive="on">Goals</a><a routerLink="/recurring" routerLinkActive="on">Recurring</a></nav>`
+})
+export class PlanTabs {}
+
 /* ---------------- Home ---------------- */
 @Component({
   selector: 'app-overview',
-  imports: [WalletCard, TxList],
+  imports: [RouterLink, WalletCard, TxList],
   template: `@if (store.rev() >= 0) {
-  <div class="ov ov-top"><div class="hero"><div class="sub">Your Financial Overview</div><h1 class="welcome">Welcome{{ name() ? ', ' + name() : ' back' }}</h1></div>
-    <div class="cardscroll" #cs (scroll)="onScroll(cs)">
-      @for (id of ids(); track id) {<app-wallet-card [w]="id === 'all' ? null : store.wById(id)" period="month" [sel]="id === ui.wallet" (click)="pick(id, cs)" />}
-    </div>
-    <div class="dots">@for (id of ids(); track id) {<i [class.on]="id === ui.wallet"></i>}</div><div class="sub" style="text-align:center;font-size:12px">Income and expenses this month</div></div>
-  <div class="ov ov-a"><div class="actrow">
-    <button type="button" class="apill" (click)="quick('expense')">Expense <i [class]="ic('out')"></i></button>
-    <button type="button" class="apill" (click)="quick('income')">Income <i [class]="ic('in')"></i></button>
-    <button type="button" class="apill" (click)="quick('transfer')">Transfer <i [class]="ic('swap')"></i></button>
-    <button type="button" class="plusbtn" aria-label="Add transaction" (click)="store.open('tx')"><i [class]="ic('plus')"></i></button></div></div>
-  <div class="ov ov-c"><div class="sheetcard"><i class="grab"></i>
-    <div class="sh-head"><button type="button" class="ibtn flat" aria-label="Filter" (click)="filter()"><i [class]="ic('filter')"></i></button><h2>Transactions</h2><button type="button" class="ibtn flat" aria-label="Search" (click)="search()"><i [class]="ic('search')"></i></button></div>
-    <app-tx-list [list]="store.lastTxs(ui.wallet, 8)" />
-    <div style="text-align:center;margin-top:8px"><button type="button" class="pill white" (click)="store.go('transactions')">See all</button></div></div></div>
-  <div class="ov ov-b">
-    <div class="card" style="cursor:pointer" (click)="limitClick()">
+  <div class="hello"><div class="sub">{{ greeting }}</div><h1>{{ store.displayName() }}</h1></div>
+  <div class="cardscroll" #cs (scroll)="onScroll(cs)">
+    @for (id of ids(); track id) {<app-wallet-card [w]="id === 'all' ? null : store.wById(id)" period="month" [sel]="id === ui.wallet" (click)="pick(id, cs)" />}
+  </div>
+  <div class="dots">@for (id of ids(); track id) {<i [class.on]="id === ui.wallet"></i>}</div>
+  <div class="hgrid"><div>
+    <div class="quick">
+      <button type="button" class="circbtn" (click)="quick('expense')"><span><i [class]="ic('out')"></i></span>Expense</button>
+      <button type="button" class="circbtn" (click)="quick('income')"><span><i [class]="ic('in')"></i></span>Income</button>
+      <button type="button" class="circbtn" (click)="quick('transfer')"><span><i [class]="ic('swap')"></i></span>Transfer</button>
+      <button type="button" class="circbtn" (click)="store.go('wallets')"><span><i [class]="ic('wallet')"></i></span>Wallets</button></div>
+    <section class="card"><div class="sec"><h2>Recent activity</h2><a class="more" routerLink="/transactions">See all</a></div>
+      <app-tx-list [list]="store.lastTxs(ui.wallet, 6)" /></section>
+  </div><div>
+    <section class="card tap" (click)="limitClick()">
       @let lim = limit();
-      <div class="sec" style="margin:0"><h2 style="margin:0">{{ lim ? lim.name + ' limit' : 'Monthly spending limit' }}</h2><span class="sub">{{ lim ? lim.period : '' }}</span></div>
+      <div class="sec"><h2>{{ lim ? lim.name + ' budget' : 'Budget' }}</h2><span class="sub">{{ lim ? 'This ' + lim.period : '' }}</span></div>
       @if (lim) { @let sp = store.budgetSpent(lim); @let pct = lim.amount ? sp / lim.amount * 100 : 0;
-        <div style="margin-top:10px"><span class="bigval" style="font-size:22px" [innerHTML]="store.fmtH(sp)"></span> <span class="sub">/spent out of {{ store.fmt(lim.amount) }}</span></div>
+        <div><span class="bigval" [innerHTML]="store.fmtH(sp)"></span> <span class="sub">of {{ store.fmt(lim.amount) }}</span></div>
         <div class="strip" [class.over]="pct > 100"><i [style.width.%]="min(100, pct)"></i></div>
-        <div class="sub" style="font-size:12px">{{ pct > 100 ? store.fmt(sp - lim.amount) + ' over budget' : store.fmt(lim.amount - sp) + ' left' }}</div>
-      } @else {<div class="sub" style="margin-top:8px">Set a budget to track your spending against a limit. Tap to create one.</div>}
-    </div>
-    <div class="card"><div class="sec" style="margin-top:0"><h2>Saving goals</h2><button type="button" class="pill" (click)="goalsClick()">{{ store.S.goals.length ? 'See all' : '+ New goal' }}</button></div>
+        <div class="sub sm">{{ pct > 100 ? store.fmt(sp - lim.amount) + ' over budget' : store.fmt(lim.amount - sp) + ' left' }}</div>
+      } @else {<div class="sub">Set a spending limit and see here how much is left. Tap to create one.</div>}
+    </section>
+    @if (soon().length) {<section class="card"><div class="sec"><h2>Coming up</h2><a class="more" routerLink="/recurring">See all</a></div>
+      @for (x of soon(); track $index) {<div class="list-row"><div class="dot"><i [class]="ico(x.icon)"></i></div><div class="grow"><b>{{ x.name }}</b><div class="sub sm">{{ store.dueWord(x.date) }} · {{ day(x.date) }}</div></div><div [class]="'amt ' + x.cls">{{ x.amt }}</div></div>}</section>}
+    <section class="card"><div class="sec"><h2>Saving goals</h2>@if (store.S.goals.length) {<a class="more" routerLink="/goals">See all</a>}</div>
       @for (g of store.goalsToShow(); track g.id) { @let i = store.goalInfo(g);
-        <div style="cursor:pointer;padding:6px 0" (click)="store.open('goalDetail', g.id)"><div class="row"><b style="display:flex;align-items:center;gap:8px"><span [style.color]="g.color" style="display:grid"><i [class]="ico(g.icon)"></i></span>{{ g.name }}</b><span class="sub" style="text-align:right">{{ i.pct.toFixed(0) }}%</span></div>
-          <div class="strip"><i [style.width.%]="min(100, i.pct)" [style.background]="i.pct >= 100 ? 'var(--income)' : g.color"></i></div><div class="sub" style="font-size:12px">{{ store.fmt(i.saved) }} of {{ store.fmt(g.target) }}</div></div>
-      } @empty {<div class="sub">Set a savings target and watch your progress here.</div>}
-    </div>
-  </div> }`
+        <div class="tap goalrow" (click)="store.open('goalDetail', g.id)"><div class="row"><b><span [style.color]="g.color"><i [class]="ico(g.icon)"></i></span>{{ g.name }}</b><span class="sub">{{ i.pct.toFixed(0) }}%</span></div>
+          <div class="strip"><i [style.width.%]="min(100, i.pct)" [style.background]="i.pct >= 100 ? 'var(--income)' : g.color"></i></div><div class="sub sm">{{ store.fmt(i.saved) }} of {{ store.fmt(g.target) }}</div></div>
+      } @empty {<div class="sub">Save up for something and watch it grow here.</div><button type="button" class="btn sm" style="margin-top:12px" (click)="store.open('goalForm')">New goal</button>}
+    </section>
+  </div></div> }`
 })
 export class Overview {
   store = inject(Store); ui = this.store.ui; ic = ic; ico = ico; min = Math.min;
   cs = viewChild<ElementRef<HTMLElement>>('cs');
   private timer: any;
-  name = () => (this.store.S.settings.name || '').trim();
+  day = shortDate; soon = () => this.store.upcomingSchedules();
+  greeting = ((h: number) => h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening')(new Date().getHours());
   ids = computed(() => { this.store.rev(); return ['all', ...this.store.S.wallets.map((x: any) => x.id)] as string[]; });
   limit = () => this.store.S.budgets.find((x: any) => x.period === 'month') || this.store.S.budgets[0];
   constructor() {
@@ -128,10 +139,7 @@ export class Overview {
     else { this.ui.wallet = id; this.store.render(); } // desktop: all cards are on screen, so just pick it
   }
   quick(type: string) { this.store.open('tx', { pre: { type } }); }
-  filter() { this.ui.showFilters = true; this.store.go('transactions'); }
-  search() { this.ui.focusQ = true; this.store.go('transactions'); }
   limitClick() { if (this.store.S.budgets.length) this.store.go('budgets'); else this.store.open('budget'); }
-  goalsClick() { if (this.store.S.goals.length) this.store.go('goals'); else this.store.open('goalForm'); }
 }
 
 /* ---------------- Transactions ---------------- */
@@ -139,7 +147,7 @@ export class Overview {
   selector: 'app-transactions',
   imports: [TxList],
   template: `@if (store.rev() >= 0) { @let list = store.filtered({ wallet: ui.fWallet, period: ui.ptype || 'all', cat: ui.fCat, type: ui.fType, q: ui.q }); @let s = store.sums(list);
-  <div class="head"><div><h1>Transactions</h1><div class="sub">{{ list.length }} shown · <span class="inc">{{ store.fmt(s.inc) }}</span> in · <span class="exp">{{ store.fmt(s.exp) }}</span> out</div></div><button type="button" class="btn primary" (click)="store.open('tx')">+ Add</button></div>
+  <div class="head"><div><h1>Activity</h1><div class="sub">{{ list.length }} shown · <span class="inc">{{ store.fmt(s.inc) }}</span> in · <span class="exp">{{ store.fmt(s.exp) }}</span> out</div></div></div>
   <div class="searchrow"><div class="searchbox"><i [class]="ic('search')"></i><input #q type="search" placeholder="Search note, category, label…" [value]="ui.q" autocomplete="off" (input)="setQ(q.value)"></div>
     <button type="button" class="ibtn" [class.on]="ui.showFilters" aria-label="Filters" [attr.aria-expanded]="ui.showFilters" (click)="toggle()"><i [class]="ic('filter')"></i>@if (store.activeFilters()) {<b class="fcount">{{ store.activeFilters() }}</b>}</button></div>
   @if (ui.showFilters) {<div class="card fpanel"><div class="fgrid">
@@ -148,7 +156,7 @@ export class Overview {
     <div><label>Type</label><select (change)="set('fType', $event)"><option value="">All types</option><option value="expense" [selected]="ui.fType === 'expense'">Expenses</option><option value="income" [selected]="ui.fType === 'income'">Income</option><option value="transfer" [selected]="ui.fType === 'transfer'">Transfers</option></select></div>
     <div><label>Category</label><select (change)="set('fCat', $event)"><option value="">All categories</option>@for (c of store.S.categories; track c.id) {<option [value]="c.id" [selected]="c.id === ui.fCat">{{ c.name }}</option>}</select></div></div>
     <div style="text-align:right;margin-top:12px"><button type="button" class="pill white" (click)="clear()">Clear filters</button></div></div>}
-  <div class="card"><app-tx-list [list]="list" /></div> }`
+  <div class="card"><app-tx-list [list]="list" [empty]="store.S.txs.length ? 'Nothing matches your search or filters.' : 'No transactions yet.'" /></div> }`
 })
 export class Transactions {
   store = inject(Store); ui = this.store.ui; ic = ic;
@@ -164,8 +172,9 @@ export class Transactions {
 /* ---------------- Budgets ---------------- */
 @Component({
   selector: 'app-budgets',
+  imports: [PlanTabs],
   template: `@if (store.rev() >= 0) {
-  <div class="head"><div><h1>Budgets</h1><div class="sub">Track spending limits by category</div></div><button type="button" class="btn primary" (click)="store.open('budget')">+ New budget</button></div>
+  <app-plan-tabs /><div class="head"><div><h1>Budgets</h1><div class="sub">Track spending limits by category</div></div><button type="button" class="btn primary" (click)="store.open('budget')">New budget</button></div>
   <div class="grid g2">
     @for (b of store.S.budgets; track b.id) { @let spent = store.budgetSpent(b); @let pct = b.amount ? spent / b.amount * 100 : 0; @let left = b.amount - spent;
       <div class="card" style="cursor:pointer" (click)="store.open('budget', b)"><div class="row"><div><b>{{ b.name }}</b><div class="sub" style="font-size:13px">{{ names(b) }} · {{ b.period }}</div></div><div style="text-align:right;flex:none"><b>{{ store.fmt(b.amount) }}</b></div></div>
@@ -182,8 +191,9 @@ export class Budgets {
 /* ---------------- Saving goals ---------------- */
 @Component({
   selector: 'app-goals',
+  imports: [PlanTabs],
   template: `@if (store.rev() >= 0) { @let S = store.S;
-  <div class="head"><div><h1>Saving goals</h1><div class="sub">Set targets and track your progress</div></div><button type="button" class="btn primary" (click)="store.open('goalForm')">+ New goal</button></div>
+  <app-plan-tabs /><div class="head"><div><h1>Saving goals</h1><div class="sub">Set targets and track your progress</div></div><button type="button" class="btn primary" (click)="store.open('goalForm')">New goal</button></div>
   @if (S.goals.length) { @let ts = total(); @let tt = target();
     <div class="card"><div class="sub">Total saved</div><div class="bigval">{{ store.fmt(ts) }}</div><div class="strip"><i [style.width.%]="tt ? min(100, ts / tt * 100) : 0"></i></div><div class="sub" style="font-size:12px">of {{ store.fmt(tt) }} across {{ S.goals.length }} goal{{ S.goals.length > 1 ? 's' : '' }}</div></div> }
   <div class="grid g2">
@@ -205,19 +215,19 @@ export class Goals {
 /* ---------------- Wallets ---------------- */
 @Component({
   selector: 'app-wallets',
-  imports: [WalletCard],
+  imports: [WalletCard, TxList],
   template: `@if (store.rev() >= 0) { @let cur = current();
-  <div class="head"><div><h1>Wallets</h1><div class="sub">Total {{ store.hideOn() ? '••••••' : store.fmt(store.totalBalance()) }}</div></div><button type="button" class="pill white" (click)="store.open('wallet')">New wallet</button></div>
+  <div class="head"><div><h1>Wallets</h1><div class="sub">Total {{ store.hideOn() ? '••••••' : store.fmt(store.totalBalance()) }}</div></div><button type="button" class="btn primary" (click)="store.open('wallet')">New wallet</button></div>
   <div class="wwrap"><div class="wtrack" #track (scroll)="onScroll()">
     @for (x of store.S.wallets; track x.id) {<app-wallet-card [w]="x" period="month" [sel]="x.id === cur.id" (click)="tap(x)" />}
   </div></div>
   @if (store.S.wallets.length > 1) {<div class="wdots">@for (x of store.S.wallets; track x.id) {<button type="button" [class.on]="x.id === cur.id" [attr.aria-label]="'Show ' + x.name" (click)="goTo(x.id)"></button>}</div>}
-  <div class="wactions">
-    <button type="button" class="circbtn" (click)="store.open('wallet', cur)"><span><i [class]="ic('edit')"></i></span>Edit wallet</button>
-    <button type="button" class="circbtn" (click)="activity(cur)"><span><i [class]="ic('list')"></i></span>Activity</button>
-    <button type="button" class="circbtn" (click)="store.toggleHide()"><span><i [class]="ic(store.hideOn() ? 'eyeOff' : 'eye')"></i></span>{{ store.hideOn() ? 'Show' : 'Hide' }} balance</button></div>
-  <button type="button" class="btn primary block" (click)="store.open('tx', { pre: { walletId: cur.id } })">Add transaction</button>
-  <button type="button" class="btn white block" (click)="store.open('tx', { pre: { type: 'transfer', walletId: cur.id } })">Transfer money</button> }`
+  <div class="quick">
+    <button type="button" class="circbtn" (click)="store.open('tx', { pre: { walletId: cur.id } })"><span><i [class]="ic('plus')"></i></span>Add</button>
+    <button type="button" class="circbtn" (click)="store.open('tx', { pre: { type: 'transfer', walletId: cur.id } })"><span><i [class]="ic('swap')"></i></span>Transfer</button>
+    <button type="button" class="circbtn" (click)="store.open('wallet', cur)"><span><i [class]="ic('edit')"></i></span>Edit</button>
+    <button type="button" class="circbtn" (click)="store.toggleHide()"><span><i [class]="ic(store.hideOn() ? 'eyeOff' : 'eye')"></i></span>{{ store.hideOn() ? 'Show' : 'Hide' }}</button></div>
+  <section class="card"><div class="sec"><h2>{{ cur.name }} activity</h2><button type="button" class="more" (click)="activity(cur)">See all</button></div><app-tx-list [list]="store.lastTxs(cur.id, 6)" /></section> }`
 })
 export class Wallets {
   store = inject(Store); ic = ic; ico = ico;
@@ -264,24 +274,25 @@ export class Categories {
 /* ---------------- Recurring ---------------- */
 @Component({
   selector: 'app-recurring',
+  imports: [PlanTabs],
   template: `@if (store.rev() >= 0) { @let S = store.S;
-  <div class="head"><div><h1>Recurring</h1><div class="sub">Added automatically when they fall due (when you open the app). Pause one to skip it until you resume.</div></div></div>
+  <app-plan-tabs /><div class="head"><div><h1>Recurring</h1><div class="sub">Added automatically when they are due</div></div></div>
   <div class="card">
     @for (r of S.recurring; track r.id) { @let c = store.cById(r.catId); @let w = store.wById(r.walletId);
       <div class="list-row"><div class="dot" [style.background]="c ? c.color + '22' : 'var(--soft)'" [style.color]="c ? c.color : 'var(--muted)'"><i [class]="ico(c ? c.icon : 'tag')"></i></div>
-        <div class="grow"><b>{{ c?.name || 'Uncategorized' }}</b>@if (r.paused) {<span class="chip">Paused</span>}<div class="sub" style="font-size:13px">{{ w?.name || '?' }} · {{ r.freq }} · {{ r.paused ? 'paused' : 'next ' + r.next }}{{ r.note ? ' · ' + r.note : '' }}</div></div>
+        <div class="grow"><b>{{ c?.name || 'Uncategorized' }}</b>@if (r.paused) {<span class="chip">Paused</span>}<div class="sub" style="font-size:13px">{{ w?.name || '?' }} · {{ r.freq }} · {{ r.paused ? 'paused' : 'next ' + day(r.next) }}{{ r.note ? ' · ' + r.note : '' }}</div></div>
         <div [class]="'amt ' + (r.type === 'income' ? 'inc' : 'exp')" style="font-weight:700">{{ r.type === 'income' ? '+' : '−' }}{{ store.fmt(r.amount, w?.currency) }}</div>
         <span class="acts">
           @if (!r.paused) { @if (store.canUndo(r)) {<button type="button" class="btn sm" (click)="store.undoSkip(r)">Undo skip</button>} @else {<button type="button" class="btn sm" (click)="store.skipNext(r)">Skip</button>} }
           @if (store.snoozeOpts(r).length) {<button type="button" class="btn sm" (click)="store.open('snooze', { s: r, title: c?.name || 'Recurring' })">Snooze</button>}
           <button type="button" class="btn sm" (click)="store.togglePause(r)">{{ r.paused ? 'Resume' : 'Pause' }}</button>
           <button type="button" class="btn sm danger" (click)="stop(r)">Stop</button></span></div>
-    } @empty {<div class="empty">None yet. When adding a transaction, choose “Repeat”.</div>}
+    } @empty {<div class="empty">Nothing repeats yet. Choose “Repeat” when you add a transaction, like rent or salary.</div>}
   </div>
   @if (goalsAuto().length) {<div class="sec"><h2>Saving goals</h2></div>
     <div class="card">@for (g of goalsAuto(); track g.id) {
       <div class="list-row"><div class="dot" [style.background]="g.color + '22'" [style.color]="g.color"><i [class]="ico(g.icon)"></i></div>
-        <div class="grow"><b>{{ g.name }}</b>@if (g.auto.paused) {<span class="chip">Paused</span>}<div class="sub" style="font-size:13px">{{ g.auto.freq }} · {{ g.auto.paused ? 'paused' : 'next ' + g.auto.next }}{{ g.walletId && g.auto.mv ? ' · from ' + (store.wById(g.walletId)?.name || 'wallet') : '' }}</div></div>
+        <div class="grow"><b>{{ g.name }}</b>@if (g.auto.paused) {<span class="chip">Paused</span>}<div class="sub" style="font-size:13px">{{ g.auto.freq }} · {{ g.auto.paused ? 'paused' : 'next ' + day(g.auto.next) }}{{ g.walletId && g.auto.mv ? ' · from ' + (store.wById(g.walletId)?.name || 'wallet') : '' }}</div></div>
         <div class="amt" style="font-weight:700">+{{ store.fmt(g.auto.amount) }}</div>
         <span class="acts">
           @if (!g.auto.paused) { @if (store.canUndo(g.auto)) {<button type="button" class="btn sm" (click)="store.undoSkip(g.auto)">Undo skip</button>} @else {<button type="button" class="btn sm" (click)="store.skipNext(g.auto)">Skip</button>} }
@@ -291,10 +302,10 @@ export class Categories {
     }</div>} }`
 })
 export class Recurring {
-  store = inject(Store); ico = ico;
+  store = inject(Store); ico = ico; day = longDate;
   goalsAuto = () => this.store.S.goals.filter((g: any) => g.auto);
-  stop(r: any) { this.store.S.recurring = this.store.S.recurring.filter((x: any) => x.id !== r.id); this.store.commit(); }
-  stopGoal(g: any) { g.auto = null; this.store.commit(); }
+  async stop(r: any) { if (!await this.store.ask('Stop repeating this? Transactions already added stay.', 'Stop')) return; this.store.S.recurring = this.store.S.recurring.filter((x: any) => x.id !== r.id); this.store.commit(); }
+  async stopGoal(g: any) { if (!await this.store.ask('Stop automatic saving for this goal? Past contributions stay.', 'Stop')) return; g.auto = null; this.store.commit(); }
 }
 
 /* ---------------- Analytics ---------------- */
@@ -377,38 +388,45 @@ export class Reports {
 @Component({
   selector: 'app-settings',
   template: `@if (store.rev() >= 0) { @let S = store.S;
-  <div class="head"><div><h1>Settings</h1></div></div>
-  <div class="grid g2">
-    <div class="card"><h2>General</h2><label>Your name</label><input [value]="S.settings.name || ''" placeholder="Shown in the greeting" (change)="setName($event)">
-      <label>Main currency</label><select (change)="setCur($event)">@for (c of currencies; track c) {<option [value]="c" [selected]="c === store.main()">{{ c }}</option>}</select>
-      <label>Theme</label><select (change)="setTheme($event)"><option value="light" [selected]="S.settings.theme === 'light'">Light</option><option value="dark" [selected]="S.settings.theme === 'dark'">Dark</option></select></div>
-    <div class="card"><h2>Exchange rates</h2><div class="sub" style="font-size:13px">Set manually (no network). 1 unit of the wallet currency = ? {{ store.main() }}.</div>
-      @for (c of used(); track c) {<label>1 {{ c }} in {{ store.main() }}</label><input type="number" step="0.0001" min="0" [value]="S.settings.rates[c] || ''" placeholder="1" (change)="setRate(c, $event)">}
-      @empty {<p class="sub">All your wallets use the main currency.</p>}</div>
-    <div class="card"><h2>Data</h2><div style="display:flex;flex-wrap:wrap;gap:8px">
-      <button type="button" class="btn" (click)="store.exportCsv()">Export CSV</button><button type="button" class="btn" (click)="store.exportJson()">Backup (JSON)</button>
-      <button type="button" class="btn" (click)="pickFile('csv', file)">Import CSV</button><button type="button" class="btn" (click)="pickFile('json', file)">Restore backup</button></div>
-      <input type="file" hidden #file (change)="read(file)">
-      <div class="sub" style="font-size:12px;margin-top:10px">CSV columns: date, type, wallet, category, amount, note, labels. Data is stored only in this browser — back it up regularly.</div></div>
-    <div class="card"><h2>Account</h2><div class="sub" style="font-size:13px">Logged in as {{ store.user()?.email }}</div><button type="button" class="btn" style="margin-top:10px" (click)="store.logout()">Log out</button></div>
-    <div class="card"><h2>Server sync</h2><div class="sub" style="font-size:13px">{{ syncText() }}</div><button type="button" class="btn" style="margin-top:10px" (click)="store.connect()">Sync now</button></div>
-  </div> }`
+  <div class="head"><h1>Settings</h1></div>
+  <section class="card who"><span class="avatar">{{ store.initial() }}</span><div><b>{{ store.displayName() }}</b><div class="sub">{{ store.user()?.email }}</div></div></section>
+  <h2 class="set-t">Preferences</h2>
+  <section class="card set">
+    <div class="srow"><span>Name</span><input aria-label="Name" [value]="S.settings.name || ''" placeholder="Your name" maxlength="60" (change)="setName($event)"></div>
+    <div class="srow"><span>Main currency</span><select aria-label="Main currency" (change)="setCur($event)">@for (c of currencies; track c) {<option [value]="c" [selected]="c === store.main()">{{ c }}</option>}</select></div>
+    <div class="srow"><span>Appearance</span><div class="seg"><button type="button" [class.on]="S.settings.theme !== 'dark'" (click)="setTheme('light')">Light</button><button type="button" [class.on]="S.settings.theme === 'dark'" (click)="setTheme('dark')">Dark</button></div></div>
+  </section>
+  @if (used().length) {<h2 class="set-t">Exchange rates</h2>
+  <section class="card set">@for (c of used(); track c) {<div class="srow"><span>1 {{ c }} in {{ store.main() }}</span><input type="number" inputmode="decimal" step="0.0001" min="0" [attr.aria-label]="'1 ' + c + ' in ' + store.main()" [value]="S.settings.rates[c] || ''" placeholder="1" (change)="setRate(c, $event)"></div>}</section>
+  <p class="sub set-n">Used to add up wallets in other currencies. Rates don’t update by themselves.</p>}
+  <h2 class="set-t nodesk">Manage</h2>
+  <section class="card set nodesk">
+    <button type="button" class="mi" (click)="store.go('wallets')"><i [class]="ic('wallet')"></i>Wallets<i [class]="ic('next')"></i></button>
+    <button type="button" class="mi" (click)="store.go('categories')"><i [class]="ic('tag')"></i>Categories<i [class]="ic('next')"></i></button>
+  </section>
+  <h2 class="set-t">Your data</h2>
+  <section class="card set">
+    <button type="button" class="mi" (click)="store.exportCsv()"><i [class]="ic('down')"></i>Export transactions (CSV)</button>
+    <button type="button" class="mi" (click)="pickFile('csv', file)"><i [class]="ic('up')"></i>Import transactions (CSV)</button>
+    <button type="button" class="mi" (click)="store.exportJson()"><i [class]="ic('down')"></i>Download a full backup</button>
+    <button type="button" class="mi" (click)="pickFile('json', file)"><i [class]="ic('up')"></i>Restore a backup</button>
+    <a class="mi" href="privacy.html" target="_blank" rel="noopener"><i [class]="ic('shield')"></i>Privacy policy<i [class]="ic('next')"></i></a>
+    <input type="file" hidden #file (change)="read(file)">
+  </section>
+  <p class="sub set-n">CSV columns: date, type, wallet, category, amount, note, labels.</p> }`
 })
 export class Settings {
-  store = inject(Store); currencies = CURRENCIES;
+  store = inject(Store); currencies = CURRENCIES; ic = ic;
   private mode = '';
-  syncText = () => ({ connecting: 'Connecting to the server…', synced: 'Saved to the server. Your data is in the Neon database.', saving: 'Saving…', offline: 'Server not reachable. Your changes are kept in this browser and sync when it is back.' })[this.store.syncState()];
   used = () => [...new Set(this.store.S.wallets.map((w: any) => w.currency))].filter(c => c !== this.store.main()) as string[];
   val = (e: Event) => (e.target as HTMLInputElement).value;
   setName(e: Event) { this.store.S.settings.name = this.val(e).trim(); this.store.commit(); }
   setCur(e: Event) { this.store.S.settings.currency = this.val(e); this.store.commit(); }
-  setTheme(e: Event) { this.store.S.settings.theme = this.val(e); this.store.applyTheme(); this.store.commit(); }
-  setRate(c: string, e: Event) { this.store.S.settings.rates[c] = +this.val(e) || 0; this.store.save(); this.store.toast('Rate saved'); }
+  setTheme(t: string) { if (t !== (this.store.S.settings.theme || 'light')) this.store.toggleTheme(); }
+  setRate(c: string, e: Event) { this.store.S.settings.rates[c] = +this.val(e) || 0; this.store.commit(); this.store.toast('Rate saved'); }
   pickFile(mode: string, f: HTMLInputElement) { this.mode = mode; f.accept = '.' + mode; f.value = ''; f.click(); }
   read(f: HTMLInputElement) {
     const file = f.files?.[0]; if (!file) return;
     const rd = new FileReader(); rd.onload = () => { const t = String(rd.result); if (this.mode === 'csv') this.store.importCsv(t); else this.store.importJson(t); }; rd.readAsText(file);
   }
 }
-
-void download; void prevRange; void shortDate;

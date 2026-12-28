@@ -7,13 +7,16 @@ export const PERIODS: [string, string][] = [['week', 'This week'], ['month', 'Th
 export const PNAME: Record<string, string> = { week: 'last week', month: 'last month', lastmonth: 'prior month', '30': 'prior 30 days', year: 'last year' };
 export const WK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-export const uid = () => Math.random().toString(36).slice(2, 10);
+let seq = 0;
+/** Unique id that sorts by creation time, so same-day transactions list newest first. */
+export const uid = () => Date.now().toString(36) + (seq++ % 1296).toString(36).padStart(2, '0') + Math.random().toString(36).slice(2, 5);
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 export const pad = (n: number) => String(n).padStart(2, '0');
 export const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const today = () => iso(new Date());
 export const parseD = (s: string) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 export const addDays = (d: string, n: number) => { const x = parseD(d); x.setDate(x.getDate() + n); return iso(x); };
+export const longDate = (d: string) => parseD(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 export const shortDate = (d: string) => parseD(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
 export function nextDate(d: string, freq: string): string {

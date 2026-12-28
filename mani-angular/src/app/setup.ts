@@ -45,7 +45,7 @@ export class Setup {
   store = inject(Store);
   ic = ico; currencies = CURRENCIES; names = NAMES;
   kinds: [string, string][] = [['money', 'Cash'], ['bank', 'Bank'], ['credit-card', 'Card'], ['piggy-bank', 'Savings']];
-  name = this.store.S.settings.name || '';
+  name = this.store.displayName();
   currency = this.guessCurrency();
   wallet = 'Cash'; start: number | null = null;
   theme = signal<string>(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
