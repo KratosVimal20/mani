@@ -259,6 +259,7 @@ body.splashing #app,body.splashing #dock,body.splashing .auth{opacity:0}
 .auth-card h1{text-align:center;margin:0 0 4px;font-size:26px}
 .auth-card>.sub{text-align:center;margin-bottom:6px}
 .auth-card .btn.block{margin:18px 0 0}
+.auth-card .btn.block.auth-google{margin-top:10px}
 .auth-error{margin-top:12px;color:var(--expense,#c0392b);font-size:13px;text-align:center}
 .auth-switch{text-align:center;margin-top:16px;font-size:13px}
 .auth-forgot{text-align:right;margin-top:8px;font-size:13px}

@@ -51,10 +51,32 @@ export class Store {
     } catch { throw new Error('Cannot reach the server. Check that the API is running.'); }
     const body = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(body.error || 'Something went wrong (' + r.status + ')');
+    await this.startSession(body.token, body.user, name);
+  }
+
+  /** Leaves the app for Google's sign-in page. The random state comes back with the token and proves we asked for it. */
+  signInWithGoogle() {
+    const state = crypto.randomUUID();
+    sessionStorage.setItem('mani.google', state);
+    location.assign(API_URL + '/auth/google?state=' + state);
+  }
+  /** Completes Google sign-in with the token the server sent back in the address. */
+  async finishGoogle(token: string, state: string) {
+    const expected = sessionStorage.getItem('mani.google');
+    sessionStorage.removeItem('mani.google');
+    if (!token || !expected || state !== expected) throw new Error('Google sign-in did not finish. Please try again.');
+    let r: Response;
+    try { r = await fetch(API_URL + '/auth/me', { headers: { Authorization: 'Bearer ' + token } }); }
+    catch { throw new Error('Cannot reach the server. Check that the API is running.'); }
+    if (!r.ok) throw new Error('Google sign-in did not finish. Please try again.');
+    await this.startSession(token, await r.json());
+  }
+
+  private async startSession(token: string, user: { id: string; email: string; name: string }, name = '') {
     this.resetSession();
-    localStorage.setItem(TOKEN_KEY, body.token);
-    localStorage.setItem(USER_KEY, JSON.stringify(body.user));
-    this.user.set(body.user);
+    localStorage.setItem(TOKEN_KEY, token);
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+    this.user.set(user);
     this.S = this.defaults();
     this.pendingName = name.trim();
     if (this.pendingName) this.S.settings.name = this.pendingName;
