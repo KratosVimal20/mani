@@ -6,12 +6,16 @@
   <base href="./">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-title" content="MANI">
+  <meta name="theme-color" content="#dfe9ef">
   <link rel="stylesheet" href="assets/phosphor/style.css" data-beasties-skip>
 </head>
 <body>
   <script>
     /* Apply the saved dark theme before the first paint to avoid a flash. */
-    try { if (JSON.parse(localStorage.getItem('pocketwise.v1')).settings.theme === 'dark') document.body.classList.add('dark'); } catch (e) {}
+    try { if (JSON.parse(localStorage.getItem('pocketwise.v1')).settings.theme === 'dark') { document.body.classList.add('dark'); document.querySelector('meta[name=theme-color]').content = '#0e1317'; } } catch (e) {}
   </script>
   <app-root></app-root>
 </body>

@@ -15,12 +15,13 @@ export class TrustPipe implements PipeTransform {
 @Component({
   selector: 'app-form-shell',
   template: `<div class="back" (mousedown)="back($event)"><form class="modal" (submit)="submit($event)"><h2>{{ title() }}</h2><ng-content />
-    <div class="actions">@if (deletable()) {<button type="button" class="btn danger" style="margin-right:auto" (click)="del()">Delete</button>}<button type="button" class="btn" (click)="store.close()">Cancel</button><button class="btn primary">{{ saveLabel() }}</button></div></form></div>`
+    <div class="actions">@if (deletable()) {<button type="button" class="btn danger" style="margin-right:auto" (click)="del()">Delete</button>}<button type="button" class="btn" (click)="store.close()">Cancel</button><button class="btn primary" [class.danger]="danger()">{{ saveLabel() }}</button></div></form></div>`
 })
 export class FormShell {
   store = inject(Store);
   title = input('');
   saveLabel = input('Save');
+  danger = input(false);
   deletable = input(false);
   deleteText = input('Delete this item?');
   save = output<void>();

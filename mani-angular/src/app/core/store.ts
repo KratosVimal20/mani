@@ -1,9 +1,11 @@
 /* App state + all the money logic. One mutable state object `S` saved to localStorage; components re-render when `rev` ticks. */
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { COLORS, CURRENCIES, KEY, PERIODS, PNAME, WK, addDays, csvCell, dayLabel, download, esc, iso, nextDate, parseCsv, parseD, periodRange, prevRange, shortDate, today, uid } from './util';
+import { COLORS, CURRENCIES, KEY, PERIODS, PNAME, WK, addDays, csvCell, dayLabel, download, esc, iso, longDate, nextDate, parseCsv, parseD, periodRange, prevRange, shortDate, today, uid } from './util';
 import { iconName } from './icons';
 import { Slice } from './charts';
+import { currentSubscription, subscribe, unsubscribe } from './push';
+import { PlanRule, PlanState, planState } from './plan';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /** Where the Spring Boot API lives. Override in the browser with localStorage 'mani.api' (e.g. your Render URL). */
@@ -98,6 +100,37 @@ export class Store {
     if (!r.ok) throw new Error(body.error || 'Something went wrong (' + r.status + ')');
   }
 
+  /** Closes the account on the server (its data is kept there), then clears this browser. Throws an Error fit to show. */
+  async deleteAccount(email: string) {
+    clearTimeout(this.pushTimer);
+    try { await this.req('/auth/delete', { method: 'POST', body: JSON.stringify({ email }) }); }
+    catch (e) {
+      if (this.dirty) this.queuePush(); // still here, so changes that were waiting must still be saved
+      let why = 'Cannot reach the server. Nothing was deleted.';
+      try { why = JSON.parse((e as Error).message).error; } catch { /* not an answer from the server */ }
+      throw new Error(why);
+    }
+    this.logout();
+    this.toast('Your account was deleted');
+  }
+
+  /* ---------- bill reminders on this device ---------- */
+  async remindersOn(): Promise<boolean> {
+    const s = await subscribe(this.req('/push').then(r => r.key));
+    if (!s) return false;
+    try { await this.req('/push', { method: 'POST', body: JSON.stringify({ ...s.toJSON(), hello: true }) }); }
+    catch (e) { await unsubscribe(); throw e; }
+    return true;
+  }
+  async remindersOff() {
+    const endpoint = await unsubscribe();
+    if (endpoint) await this.req('/push/off', { method: 'POST', body: JSON.stringify({ endpoint }) }).catch(() => {}); // the push service tells the server too
+  }
+  /** Devices sometimes get a new address, so tell the server the current one on every start. */
+  private async renewReminders() {
+    try { const s = await currentSubscription(); if (s) await this.req('/push', { method: 'POST', body: JSON.stringify(s) }); } catch { /* next start */ }
+  }
+
   /* ---------- apps such as Claude that may use this account ---------- */
   connectInfo(request: string): Promise<{ name: string; host: string }> { return this.req('/oauth/request', { method: 'POST', body: JSON.stringify({ request }) }); }
   connectAnswer(request: string, answer: 'yes' | 'no'): Promise<{ redirect: string }> { return this.req('/oauth/decide', { method: 'POST', body: JSON.stringify({ request, answer }) }); }
@@ -119,6 +152,7 @@ export class Store {
   }
 
   logout(expired = false) {
+    unsubscribe().catch(() => {}); // the next person on this device must not get this one's bills
     this.resetSession();
     localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY); localStorage.removeItem(KEY);
     this.user.set(null);
@@ -194,7 +228,7 @@ export class Store {
       if (!this.token) return; // logged out meanwhile
       this.lost();
     }
-    if (!this.ranSchedules) { this.ranSchedules = true; this.runRecurring(); this.runGoalAuto(); }
+    if (!this.ranSchedules) { this.ranSchedules = true; this.renewReminders(); this.runRecurring(); this.runGoalAuto(); }
     this.render();
   }
   private queuePush() {
@@ -222,11 +256,15 @@ export class Store {
     };
   }
   migrateIcons() { [...this.S.categories, ...this.S.wallets, ...(this.S.goals || [])].forEach((x: any) => { x.icon = iconName(x.icon); }); }
-  save() { if (!this.token) return; localStorage.setItem(KEY, JSON.stringify(this.S)); this.queuePush(); }
+  save() { if (!this.token) return; this.syncPlans(); localStorage.setItem(KEY, JSON.stringify(this.S)); this.queuePush(); }
   /** Save and re-render. */
   commit() { this.save(); this.render(); }
   render() { this.rev.update(n => n + 1); }
-  applyTheme() { document.body.classList.toggle('dark', this.S.settings.theme === 'dark'); }
+  applyTheme() {
+    const dark = this.S.settings.theme === 'dark';
+    document.body.classList.toggle('dark', dark);
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#0e1317' : '#dfe9ef'); // the phone's status bar
+  }
   /** True while a brand-new account still has to pick its theme, currency and first wallet. */
   setupOn = signal(false);
   syncSetup() { this.setupOn.set(this.S.settings.setup === true); }
@@ -448,9 +486,92 @@ export class Store {
       if (days < 0) note = `Deadline passed ${-days} day${days === -1 ? '' : 's'} ago · ${this.fmt(left)} to go`;
       else note = `${this.fmt(left / Math.max(1, Math.ceil(days / 30.44)))}/month to finish by ${when} (${days} day${days === 1 ? '' : 's'} left)`;
     } else note = `${this.fmt(left)} to go`;
+    if (left > 0) note = this.planView(g)?.short || note;
     return { saved, left, pct, note, auto: this.autoInfo(g) };
   }
   goalsToShow() { const open = this.S.goals.filter((g: any) => this.goalInfo(g).pct < 100); return (open.length ? open : this.S.goals).slice(0, 3); }
+
+  /* ---------- goal plans ---------- */
+  /** All automatic saving for a goal: what was added so far and what is still due before the deadline. */
+  private autoTotal(g: any) {
+    let sum = (g.contribs || []).reduce((a: number, c: any) => a + (c.auto ? c.amount : 0), 0), guard = 0;
+    const a = g.auto;
+    if (a && !a.paused) for (let d = a.next, base = a.base || a.next; d <= g.deadline && guard++ < 2000; d = base = nextDate(base, a.freq)) sum += a.amount;
+    return Math.round(sum * 100) / 100;
+  }
+  /** When a goal, its deadline or its automatic saving changes, finished days keep what they were planned with. */
+  private syncPlans() {
+    const t = today();
+    for (const g of this.S.goals) {
+      const p = g.plan; if (!p || !g.deadline) continue;
+      const now = { target: g.target, deadline: g.deadline, auto: this.autoTotal(g) }, old = p.goal;
+      if (old && (old.target !== now.target || old.deadline !== now.deadline || old.auto !== now.auto)) {
+        const last = p.rules[p.rules.length - 1];
+        if (last.from < t) p.rules.push({ ...last, from: t });
+        for (const r of p.rules) if (r.from < t) r.was ||= old;
+      }
+      p.goal = now;
+    }
+  }
+  /** A copy of the goal that follows this rule from today on. */
+  withPlan(g: any, rule: PlanRule, holidays: string[] = g.plan?.holidays || []) {
+    const t = today(), p = g.plan || { start: t, prior: (g.contribs || []).map((c: any) => c.id), rules: [], pauses: [] };
+    return { ...g, plan: { ...p, holidays, rules: [...p.rules.filter((r: any) => r.from < t), { ...rule, from: t }] } };
+  }
+  /** The other goal whose plan is still running: the same income must not count twice. */
+  otherPlan = (g: any) => this.S.goals.find((x: any) => x.id !== g.id && x.plan && this.goalSaved(x) < x.target - 0.005);
+  planPaused = (g: any) => (g.plan?.pauses || []).some((x: any) => !x.to);
+  togglePlan(g: any) {
+    const all = g.plan.pauses, open = all.find((x: any) => !x.to), t = today();
+    if (!open) all.push({ from: t });
+    else if (open.from >= t) all.splice(all.indexOf(open), 1);
+    else open.to = addDays(t, -1);
+    this.toast(open ? 'The plan is running again' : 'Plan paused'); this.commit();
+  }
+  planOf(g: any): PlanState | null {
+    if (!g.plan || !g.deadline) return null;
+    const goals = new Set(this.S.goals.flatMap((x: any) => (x.contribs || []).map((c: any) => c.txId))); // money moved into or out of a goal is not spending
+    const bills = this.S.recurring.filter((r: any) => r.type === 'expense');
+    const txs = this.S.txs.filter((t: any) => t.date >= g.plan.start && !goals.has(t.id)).map((t: any) => ({
+      date: t.date, type: t.type, amount: this.txMain(t), catId: t.catId || '', cat: this.cById(t.catId)?.name || '', labels: t.labels || [], note: t.note || '',
+      fixed: bills.some((r: any) => r.catId === t.catId && r.walletId === t.walletId && (r.note ? r.note === t.note : r.amount === t.amount))
+    }));
+    return planState({ target: g.target, deadline: g.deadline, plan: g.plan, contribs: g.contribs || [], auto: this.autoTotal(g), txs, today: today() });
+  }
+  /** What the plan says right now, in words. */
+  planView(g: any) {
+    const s = this.planOf(g); if (!s) return null;
+    const f = (n: number) => this.fmt(n), some = (n: number) => n > 0.005, week = s.rule.rhythm === 'weekly', now = week ? 'this week' : 'today', word = s.rule.word.trim();
+    const over = s.limit ? Math.max(0, s.spent - s.limit) : 0, need = s.target + over, ready = Math.max(0, Math.min(s.waiting, g.target - this.goalSaved(g)));
+    const running = s.status === 'running', daily = running && s.rule.rhythm !== 'deadline', left = Math.max(0, g.target - this.goalSaved(g) - Math.max(0, s.waiting));
+    const spend = daily && s.limit ? { max: s.spendMax, spent: s.spent } : null;
+    const earn = daily && (word || !s.limit) && some(need) ? { need, got: Math.max(0, need - s.todo), word, time: s.time } : null;
+    const say: string[] = []; let short: string;
+    if (s.status === 'paused') { short = 'Plan paused'; say.push('Paused. These days ask for nothing, and what you spend does not count against the plan.'); }
+    else if (s.status === 'late') { short = `Deadline passed · ${f(left)} missing`; say.push(`The deadline has passed and ${f(left)} is still missing. Choose a new deadline to go on.`); }
+    else if (s.status === 'enough' && s.rule.earn && some(left)) { short = 'All planned earnings made'; say.push(`You made everything you planned. ${f(left)} is still missing for this goal.`); }
+    else if (s.status === 'enough') {
+      short = some(ready) ? `${f(ready)} ready to put in` : 'Automatic saving covers the rest';
+      say.push(some(left) ? 'Your automatic saving covers the rest of this goal.' : `You have made enough for this goal. Put the ${f(ready)} in to finish it.`);
+    } else if (!daily) { short = `${f(s.todo)} to go by ${shortDate(g.deadline)}`; say.push(`${f(s.todo)} to go by ${longDate(g.deadline)}. No daily targets.`); }
+    else {
+      const done = !some(s.todo);
+      short = earn && !done ? `${f(s.todo)} to go ${now}` : spend && !earn && some(s.target) ? `Spend at most ${f(spend.max)} ${now}` : `Done for ${now}`;
+      if (s.impossible) say.push(`Spending less is not enough by itself: ${now} needs ${f(s.todo)} and your limit is ${f(s.limit)}. Add extra income, move the deadline or lower the goal.`);
+      else if (done) say.push(some(s.target) || some(over) ? `Done for ${now}.` + (some(s.leadNext) ? ` You are ${f(s.leadNext)} ahead.` : '') : `You are ${f(s.leadNext)} ahead, so ${week ? 'this week is a rest week' : 'today is a rest day'}.`);
+      else {
+        if (some(over)) say.push(`You went ${f(over)} over your limit, so ${now} needs that much more.`);
+        else if (some(s.lead)) say.push(`You are ${f(s.lead)} ahead, so ${now} is lighter.`);
+        else if (some(s.more)) say.push(`That is ${f(s.more)} more than before, to catch up.`);
+        if (earn && s.limit && s.enough < s.todo - 0.005) say.push(some(s.enough) ? `If you spend nothing more ${now}, ${f(s.enough)} is enough.` : `If you spend nothing more ${now}, you are done.`);
+        else if (spend && !earn) say.push(`That keeps ${f(s.target)} for ${g.name}.`);
+      }
+      if (s.history[0]?.empty) say.push(`No spending was entered ${week ? 'last week' : 'yesterday'}. Add it if something is missing.`);
+    }
+    return { s, spend, earn, note: say.join(' '), short, ready: Math.floor(ready * 100 + 1e-6) / 100, warn: s.impossible || s.status === 'late' };
+  }
+  /** Goals for the Today card on Home. */
+  plansToday = () => this.S.goals.filter((g: any) => g.plan && g.deadline && g.plan.rules[g.plan.rules.length - 1].rhythm !== 'deadline' && this.goalSaved(g) < g.target - 0.005);
 
   /* ---------- analytics ---------- */
   chg(cur: number, prev: number | null | undefined, goodUp: boolean, p: string) {

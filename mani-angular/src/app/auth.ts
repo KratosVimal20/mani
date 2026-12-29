@@ -62,6 +62,7 @@ export class Login {
 
   constructor() {
     if (!GOOGLE) return;
+    if (GOOGLE.get('error') === 'deleted') { this.error.set('This account was deleted. To get it back, write to the address in the privacy policy.'); return; }
     this.busy.set(true);
     this.store.finishGoogle(GOOGLE.get('token') || '', GOOGLE.get('state') || '')
       .catch(err => this.error.set((err as Error).message))

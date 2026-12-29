@@ -1,10 +1,34 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Store } from './core/store';
 import { COLORS, CURRENCIES, longDate, nextDate, parseD, shortDate, today, uid } from './core/util';
 import { GOAL_ICONS, ICONS, WALLET_ICONS, ic, ico } from './core/icons';
 import { ColorPicker, FormShell, IconPicker, QuestionBox, SheetShell } from './shared';
+import { PlanCard, PlanForm } from './plans';
+
+/* ---------------- delete account ---------------- */
+@Component({
+  selector: 'app-delete-account',
+  imports: [FormsModule, FormShell],
+  template: `<app-form-shell title="Delete your account?" [saveLabel]="busy() ? 'Deleting…' : 'Delete account'" [danger]="true" (save)="save()">
+    <p>You will be logged out everywhere and can’t log in again. Connected apps stop working. Your data is kept, so the account can be restored if you write to us.</p>
+    <button type="button" class="btn" (click)="store.exportJson()">Download my data first</button>
+    <label>Type {{ store.user()?.email }} to confirm</label>
+    <input [(ngModel)]="email" name="email" type="email" autocomplete="off" autocapitalize="off" required>
+    @if (error()) {<div class="auth-error" role="alert">{{ error() }}</div>}
+  </app-form-shell>`
+})
+export class DeleteAccount {
+  store = inject(Store);
+  email = ''; busy = signal(false); error = signal('');
+  async save() {
+    if (this.busy()) return;
+    if (this.email.trim().toLowerCase() !== this.store.user()?.email.toLowerCase()) return this.error.set('That is not the email of this account.');
+    this.busy.set(true); this.error.set('');
+    try { await this.store.deleteAccount(this.email.trim()); } catch (e) { this.error.set((e as Error).message); this.busy.set(false); }
+  }
+}
 
 /* ---------------- transaction ---------------- */
 @Component({
@@ -53,8 +77,9 @@ export class TxForm {
       if (!rec.catId) return st.toast('Pick a category');
     }
     if (this.isNew) {
-      S.txs.push(rec);
-      if (m.repeat && m.type !== 'transfer') S.recurring.push({ id: uid(), type: m.type, walletId: rec.walletId, catId: rec.catId, amount, note: rec.note, labels: rec.labels, freq: m.repeat, next: nextDate(rec.date, m.repeat) });
+      const repeat = m.type !== 'transfer' && m.repeat, later = repeat && rec.date > today(); // a repeat that starts later is added on its date, not now
+      if (!later) S.txs.push(rec);
+      if (repeat) S.recurring.push({ id: uid(), type: m.type, walletId: rec.walletId, catId: rec.catId, amount, note: rec.note, labels: rec.labels, freq: repeat, next: later ? rec.date : nextDate(rec.date, repeat) });
     } else S.txs[S.txs.findIndex((x: any) => x.id === this.src.id)] = rec;
     st.runRecurring(); // a repeat that starts in the past may already have more due
     st.commit(); st.close(); st.toast('Saved');
@@ -177,6 +202,7 @@ export class GoalForm {
   isNew = !this.src;
   m: any = { ...(this.src || { name: '', target: null, deadline: '', icon: GOAL_ICONS[0], color: COLORS[1], walletId: '', contribs: [] }) };
   save() {
+    if (this.src?.plan && !this.m.deadline) return this.store.toast('The plan needs a deadline. Delete the plan first.');
     const S = this.store.S, g = this.src, rec = { ...(g || {}), id: g?.id || uid(), name: this.m.name.trim(), target: +this.m.target, deadline: this.m.deadline || '', walletId: this.m.walletId, color: this.m.color, icon: this.m.icon, contribs: g?.contribs || [] };
     if (this.isNew) S.goals.push(rec); else S.goals[S.goals.findIndex((x: any) => x.id === g.id)] = rec;
     this.store.commit();
@@ -197,6 +223,8 @@ export class GoalForm {
       @if (g.auto) {<div class="sub" style="font-size:12px;margin-top:4px">Choosing a repeat replaces the current {{ g.auto.freq }} schedule.</div>}}
     @if (w) {<label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input type="checkbox" style="width:auto" [(ngModel)]="m.mv" name="mv"> {{ sign > 0 ? 'Take from' : 'Return to' }} {{ w.name }}</label>
       <div class="sub" style="font-size:12px">Recorded in that wallet as a {{ sign > 0 ? '“Savings” expense' : '“Savings withdrawal” income' }}.{{ sign > 0 ? ' Repeating deposits follow the same setting.' : '' }}</div>}
+    @if (waiting > 0 && !m.repeat) {<label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input type="checkbox" style="width:auto" [(ngModel)]="m.counted" name="counted"> My plan already counted this money</label>
+      <div class="sub" style="font-size:12px">{{ store.fmt(waiting) }} earned or not spent so far. Untick it for extra money, such as a gift.</div>}
   </app-form-shell>`
 })
 export class ContribForm {
@@ -206,12 +234,16 @@ export class ContribForm {
   sign: number = this.d.sign;
   w: any = this.g.walletId && this.store.wById(this.g.walletId);
   saved = this.store.goalSaved(this.g);
-  m: any = { amount: null, date: today(), note: '', repeat: '', mv: true };
+  /** What the goal's plan has counted but is not in the goal yet. */
+  waiting: number = this.sign > 0 ? Math.max(0, Math.floor((this.store.planOf(this.g)?.waiting || 0) * 100 + 1e-6) / 100) : 0;
+  m: any = { amount: this.d.amount ?? null, date: today(), note: '', repeat: '', mv: true, counted: true };
   save() {
     const st = this.store, g = this.g, sign = this.sign, amount = +this.m.amount;
     if (!(amount > 0)) return;
     if (sign < 0 && amount > this.saved + 1e-9) return st.toast('Only ' + st.fmt(this.saved) + ' saved so far');
     const c: any = { id: uid(), date: this.m.date, amount: sign * amount, note: (this.m.note || '').trim() };
+    if (sign > 0 && this.m.repeat) c.auto = true; // the first of a series: a plan takes the whole series off first
+    else if (this.waiting > 0 && this.m.counted) c.counted = Math.min(amount, this.waiting);
     const w = this.w, mv = !!(w && this.m.mv);
     if (mv) {
       const type = sign > 0 ? 'expense' : 'income';
@@ -229,7 +261,7 @@ export class ContribForm {
 /* ---------------- goal detail sheet ---------------- */
 @Component({
   selector: 'app-goal-detail',
-  imports: [SheetShell],
+  imports: [SheetShell, PlanCard],
   template: `@if (store.rev() >= 0 && g(); as g) { @let i = store.goalInfo(g);
     <app-sheet-shell><span sheet-title><span [style.color]="g.color"><i [class]="ico(g.icon)"></i></span> {{ g.name }}</span>
       <div class="bigval">{{ store.fmt(i.saved) }}</div><div class="sub">of {{ store.fmt(g.target) }} · {{ i.pct.toFixed(0) }}%</div>
@@ -245,6 +277,9 @@ export class ContribForm {
           <button class="btn sm danger" (click)="stop(g)">Stop</button>
         </span></div>}
       <div class="row" style="margin:14px 0"><button class="btn primary" (click)="store.open('contrib', { goalId: g.id, sign: 1 })">Add money</button><button class="btn" (click)="store.open('contrib', { goalId: g.id, sign: -1 })">Withdraw</button><button class="btn" (click)="store.open('goalForm', g)">Edit</button></div>
+      @if (i.left > 0.005) { @if (g.plan && g.deadline) {<h2 style="font-size:14px">Plan</h2><div class="plan-box"><app-plan-card [goal]="g" [full]="true" /></div>}
+        @else if (store.otherPlan(g); as o) {<div class="plan-box sub sm">MANI follows one plan at a time for now, and {{ o.name }} has one.</div>}
+        @else {<div class="plan-box row"><div><b>Want a plan?</b><div class="sub sm">Know what to do each day to get there.</div></div><button type="button" class="btn sm" style="flex:none" (click)="store.open('planForm', g.id)">Make a plan</button></div>} }
       <h2 style="font-size:14px">History</h2>
       @for (c of hist(g); track c.id) {<div class="list-row"><div class="grow"><b [class]="c.amount >= 0 ? 'inc' : 'exp'">{{ c.amount >= 0 ? '+' : '−' }}{{ store.fmt(abs(c.amount)) }}</b>
         <div class="sub" style="font-size:12px">{{ day(c.date) }}{{ c.note ? ' · ' + c.note : '' }}{{ c.auto ? ' · auto' : '' }}{{ c.txId ? ' · wallet' : '' }}</div></div><button class="btn sm danger" (click)="rm(g, c)">Remove</button></div>}
@@ -319,10 +354,10 @@ export class MenuSheet {
 /* ---------------- host: shows whichever dialog is open ---------------- */
 @Component({
   selector: 'app-dialog-host',
-  imports: [QuestionBox, TxForm, WalletForm, CatForm, BudgetForm, GoalForm, ContribForm, GoalDetail, SnoozeSheet, AlertsSheet, MenuSheet],
+  imports: [QuestionBox, DeleteAccount, TxForm, WalletForm, CatForm, BudgetForm, GoalForm, ContribForm, GoalDetail, PlanForm, SnoozeSheet, AlertsSheet, MenuSheet],
   template: `@if (store.dialog(); as d) { @switch (d.kind) {
     @case ('tx') {<app-tx-form />} @case ('wallet') {<app-wallet-form />} @case ('cat') {<app-cat-form />} @case ('budget') {<app-budget-form />}
-    @case ('goalForm') {<app-goal-form />} @case ('contrib') {<app-contrib-form />} @case ('goalDetail') {<app-goal-detail />}
-    @case ('snooze') {<app-snooze />} @case ('alerts') {<app-alerts />} @case ('menu') {<app-menu />} } }<app-question />`
+    @case ('goalForm') {<app-goal-form />} @case ('contrib') {<app-contrib-form />} @case ('goalDetail') {<app-goal-detail />} @case ('planForm') {<app-plan-form />}
+    @case ('snooze') {<app-snooze />} @case ('alerts') {<app-alerts />} @case ('menu') {<app-menu />} @case ('deleteAccount') {<app-delete-account />} } }<app-question />`
 })
 export class DialogHost { store = inject(Store); }

@@ -6,6 +6,8 @@ import { CURRENCIES, PERIODS, longDate, periodRange, shortDate } from './core/ut
 import { ic, ico } from './core/icons';
 import { donut, gauge, hatchBars, line, waveChart } from './core/charts';
 import { TrustPipe } from './shared';
+import { PlanCard } from './plans';
+import { PushState, pushState } from './core/push';
 
 /* ---------------- small shared pieces ---------------- */
 
@@ -72,7 +74,7 @@ export class PlanTabs {}
 /* ---------------- Home ---------------- */
 @Component({
   selector: 'app-overview',
-  imports: [RouterLink, WalletCard, TxList],
+  imports: [RouterLink, WalletCard, TxList, PlanCard],
   template: `@if (store.rev() >= 0) {
   <div class="hello"><div class="sub">{{ greeting }}</div><h1>{{ store.displayName() }}</h1></div>
   <div class="cardscroll" #cs (scroll)="onScroll(cs)">
@@ -85,6 +87,7 @@ export class PlanTabs {}
       <button type="button" class="circbtn" (click)="quick('income')"><span><i [class]="ic('in')"></i></span>Income</button>
       <button type="button" class="circbtn" (click)="quick('transfer')"><span><i [class]="ic('swap')"></i></span>Transfer</button>
       <button type="button" class="circbtn" (click)="store.go('wallets')"><span><i [class]="ic('wallet')"></i></span>Wallets</button></div>
+    @for (g of store.plansToday(); track g.id) {<section class="card tap" (click)="store.open('goalDetail', g.id)"><div class="sec"><h2>{{ g.plan.rules.at(-1).rhythm === 'weekly' ? 'This week' : 'Today' }}</h2><span class="sub">{{ g.name }}</span></div><app-plan-card [goal]="g" /></section>}
     <section class="card"><div class="sec"><h2>Recent activity</h2><a class="more" routerLink="/transactions">See all</a></div>
       <app-tx-list [list]="store.lastTxs(ui.wallet, 6)" /></section>
   </div><div>
@@ -404,6 +407,11 @@ export class Reports {
     <button type="button" class="mi" (click)="store.go('wallets')"><i [class]="ic('wallet')"></i>Wallets<i [class]="ic('next')"></i></button>
     <button type="button" class="mi" (click)="store.go('categories')"><i [class]="ic('tag')"></i>Categories<i [class]="ic('next')"></i></button>
   </section>
+  @if (push() !== 'unsupported') {<h2 class="set-t">Bill reminders</h2>
+  @if (push() === 'install') {<section class="card set"><ol class="can steps"><li>Open MANI in Safari</li><li>Tap Share, then “Add to Home Screen”</li><li>Open MANI from its new icon and log in</li><li>Turn on reminders here</li></ol></section>
+  <p class="sub set-n">iPhones only allow notifications from apps on the home screen.</p>}
+  @else {<section class="card set"><div class="srow"><span>On this device</span><div class="seg"><button type="button" [class.on]="push() !== 'on'" [disabled]="pushBusy()" (click)="remind(false)">Off</button><button type="button" [class.on]="push() === 'on'" [disabled]="pushBusy()" (click)="remind(true)">On</button></div></div></section>
+  <p class="sub set-n">{{ pushBusy() ? 'One moment, this can take up to half a minute…' : push() === 'blocked' ? 'Notifications are blocked. Allow them for MANI in your device settings first.' : 'A notification in the morning, the day before a repeating payment is due and on the day.' }}</p>}}
   @if (mcpUrl()) {<h2 class="set-t">Use MANI from Claude</h2>
   <section class="card set">
     <div class="srow"><code>{{ mcpUrl() }}</code><button type="button" class="btn sm" (click)="copyUrl()">Copy</button></div>
@@ -414,18 +422,32 @@ export class Reports {
   <section class="card set">
     <button type="button" class="mi" (click)="store.exportCsv()"><i [class]="ic('down')"></i>Export transactions (CSV)</button>
     <button type="button" class="mi" (click)="pickFile('csv', file)"><i [class]="ic('up')"></i>Import transactions (CSV)</button>
-    <button type="button" class="mi" (click)="store.exportJson()"><i [class]="ic('down')"></i>Download a full backup</button>
-    <button type="button" class="mi" (click)="pickFile('json', file)"><i [class]="ic('up')"></i>Restore a backup</button>
+    <button type="button" class="mi" (click)="store.exportJson()"><i [class]="ic('down')"></i>Download my data</button>
+    <button type="button" class="mi" (click)="pickFile('json', file)"><i [class]="ic('up')"></i>Restore from a download</button>
     <a class="mi" href="privacy.html" target="_blank" rel="noopener"><i [class]="ic('shield')"></i>Privacy policy<i [class]="ic('next')"></i></a>
     <input type="file" hidden #file (change)="read(file)">
   </section>
-  <p class="sub set-n">CSV columns: date, type, wallet, category, amount, note, labels.</p> }`
+  <p class="sub set-n">“Download my data” saves everything in one file, which you can also restore from. CSV columns: date, type, wallet, category, amount, note, labels.</p>
+  <h2 class="set-t">Account</h2>
+  <section class="card set"><button type="button" class="mi danger" (click)="store.open('deleteAccount')"><i [class]="ic('trash')"></i>Delete my account</button></section> }`
 })
 export class Settings {
   store = inject(Store); currencies = CURRENCIES; ic = ic; day = longDate;
   private mode = '';
   mcpUrl = signal(''); apps = signal<{ id: string; name: string; since: string }[]>([]);
-  constructor() { this.loadApps(); }
+  push = signal<PushState>('unsupported'); pushBusy = signal(false);
+  constructor() { this.loadApps(); this.loadPush(); }
+  private loadPush() { pushState().then(s => this.push.set(s), () => {}); }
+  async remind(on: boolean) {
+    if (on === (this.push() === 'on') || this.push() === 'blocked') return;
+    this.pushBusy.set(true);
+    try {
+      if (!on) { await this.store.remindersOff(); this.store.toast('Reminders are off'); }
+      else if (await this.store.remindersOn()) this.store.toast('Reminders are on');
+      else this.store.toast('Notifications were not allowed');
+    } catch { this.store.toast('Could not turn on reminders. Try again.'); }
+    this.pushBusy.set(false); this.loadPush();
+  }
   private loadApps() { this.store.connectedApps().then(r => { this.mcpUrl.set(r.url); this.apps.set(r.apps); }, () => {}); } // offline: the section just stays hidden
   copyUrl() { navigator.clipboard.writeText(this.mcpUrl()).then(() => this.store.toast('Copied'), () => this.store.toast('Select the address and copy it')); }
   async disconnect(a: { id: string; name: string }) {
