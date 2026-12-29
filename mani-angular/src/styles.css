@@ -328,4 +328,6 @@ body.splashing #app,body.splashing #dock,body.splashing #side,body.splashing .au
 @keyframes spGap{to{margin-right:calc(var(--gp) * var(--u))}}
 @keyframes spGrow{to{transform:scale(var(--gs,2.6))}}
 @keyframes spPop{50%{stroke-width:6}}
-@keyframes spOut{to{opacity:0;visibility:hidden}}
+@keyframes spOut{to{opacity:0;visibility:hidden}}/* "Connect Claude?" screen and connected apps in Settings */
+.can{margin:18px 0;padding:14px 16px 14px 34px;background:var(--soft);border-radius:16px;font-size:14px;line-height:1.7}
+.srow code{min-width:0;overflow-wrap:anywhere;font-size:13px}

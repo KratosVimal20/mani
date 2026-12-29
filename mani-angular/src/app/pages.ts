@@ -404,6 +404,12 @@ export class Reports {
     <button type="button" class="mi" (click)="store.go('wallets')"><i [class]="ic('wallet')"></i>Wallets<i [class]="ic('next')"></i></button>
     <button type="button" class="mi" (click)="store.go('categories')"><i [class]="ic('tag')"></i>Categories<i [class]="ic('next')"></i></button>
   </section>
+  @if (mcpUrl()) {<h2 class="set-t">Use MANI from Claude</h2>
+  <section class="card set">
+    <div class="srow"><code>{{ mcpUrl() }}</code><button type="button" class="btn sm" (click)="copyUrl()">Copy</button></div>
+    @for (a of apps(); track a.id) {<div class="srow"><span>{{ a.name }}<br><span class="sub sm">Since {{ day(a.since) }}</span></span><button type="button" class="btn sm" (click)="disconnect(a)">Disconnect</button></div>}
+  </section>
+  <p class="sub set-n">In Claude, add a custom connector with this address, then log in and allow it. Claude can look things up, add transactions and correct them. It cannot delete.</p>}
   <h2 class="set-t">Your data</h2>
   <section class="card set">
     <button type="button" class="mi" (click)="store.exportCsv()"><i [class]="ic('down')"></i>Export transactions (CSV)</button>
@@ -416,8 +422,17 @@ export class Reports {
   <p class="sub set-n">CSV columns: date, type, wallet, category, amount, note, labels.</p> }`
 })
 export class Settings {
-  store = inject(Store); currencies = CURRENCIES; ic = ic;
+  store = inject(Store); currencies = CURRENCIES; ic = ic; day = longDate;
   private mode = '';
+  mcpUrl = signal(''); apps = signal<{ id: string; name: string; since: string }[]>([]);
+  constructor() { this.loadApps(); }
+  private loadApps() { this.store.connectedApps().then(r => { this.mcpUrl.set(r.url); this.apps.set(r.apps); }, () => {}); } // offline: the section just stays hidden
+  copyUrl() { navigator.clipboard.writeText(this.mcpUrl()).then(() => this.store.toast('Copied'), () => this.store.toast('Select the address and copy it')); }
+  async disconnect(a: { id: string; name: string }) {
+    if (!await this.store.ask(`Disconnect ${a.name}? It can no longer see or change anything here.`, 'Disconnect')) return;
+    try { await this.store.disconnectApp(a.id); this.store.toast('Disconnected'); } catch { this.store.toast('Could not disconnect. Try again.'); }
+    this.loadApps();
+  }
   used = () => [...new Set(this.store.S.wallets.map((w: any) => w.currency))].filter(c => c !== this.store.main()) as string[];
   val = (e: Event) => (e.target as HTMLInputElement).value;
   setName(e: Event) { this.store.S.settings.name = this.val(e).trim(); this.store.commit(); }

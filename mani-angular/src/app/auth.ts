@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Store } from './core/store';
+import { connectRequest } from './connect';
 
 /** Neon Auth's emailed reset link comes back to ?reset=1&token=… (or &error=… when the link is no longer good). Read once, at load. */
 const QUERY = new URLSearchParams(location.search);
@@ -52,7 +53,7 @@ export class Login {
 
   title = () => ({ login: 'Welcome back', register: 'Create your account', forgot: 'Forgot your password?', reset: 'Choose a new password' })[this.mode()];
   subtitle = () => ({
-    login: 'Log in to see your wallets and spending.',
+    login: connectRequest() ? 'Log in to connect an app to your MANI account.' : 'Log in to see your wallets and spending.',
     register: 'Your money data stays separate from everyone else’s.',
     forgot: 'Enter your email and we’ll send you a link to reset it.',
     reset: 'Pick a password you haven’t used before.'

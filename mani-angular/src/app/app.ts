@@ -7,6 +7,7 @@ import { NAV, ic } from './core/icons';
 import { DialogHost } from './dialogs';
 import { Login } from './auth';
 import { Setup } from './setup';
+import { Connect, connectRequest } from './connect';
 
 /** Startup splash: "Managing Assets Needs Intelligence" collapses to MANI, which becomes the logo. Plays once per session. */
 @Component({
@@ -47,10 +48,10 @@ export class Splash {
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, DialogHost, Splash, Login, Setup],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, DialogHost, Splash, Login, Setup, Connect],
   host: { '(window:keydown.escape)': 'store.close()' },
   template: `<app-splash />
-    @if (!store.user()) {<app-login />} @else if (store.setupOn()) {<app-setup />} @else {
+    @if (!store.user()) {<app-login />} @else if (store.setupOn()) {<app-setup />} @else if (connecting()) {<app-connect />} @else {
     <aside id="side">
       <a class="brand" routerLink="/overview" aria-label="MANI home"><svg class="logo" viewBox="4 18 98 42" role="img" aria-label="MANI"><path d="M10.2 53.5V34.5L24.5 49.5L48 26M40 25H48.5V33.5M38.5 37V53.5M45 53.5L55.5 33.5L65.8 53.5M72.2 53.5V34.5L86.7 53.5V34.5M96 34.5V53.5"/></svg></a>
       <nav aria-label="Main">@for (g of nav; track g[0]) {
@@ -84,7 +85,7 @@ export class Splash {
 })
 export class App {
   store = inject(Store);
-  ic = ic; nav = NAV;
+  ic = ic; nav = NAV; connecting = connectRequest;
   private router = inject(Router);
   private url = toSignal(this.router.events.pipe(filter(e => e instanceof NavigationEnd), map(e => e.urlAfterRedirects)), { initialValue: '' });
   /** Is one of these pages open? One phone tab can stand for several pages. */

@@ -9,7 +9,8 @@ import { Slice } from './charts';
 /** Where the Spring Boot API lives. Override in the browser with localStorage 'mani.api' (e.g. your Render URL). */
 const DEFAULT_API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:8080/api' : 'https://mani-api-9a1s.onrender.com/api';
 const API_URL = (localStorage.getItem('mani.api') || DEFAULT_API).replace(/\/$/, '');
-const TOKEN_KEY = 'mani.token', USER_KEY = 'mani.user', DIRTY_KEY = 'mani.unsaved';
+const TOKEN_KEY = 'mani.token', USER_KEY = 'mani.user', DIRTY_KEY = 'mani.unsaved', REV_KEY = 'mani.rev';
+const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone; // so Claude's "today" is the person's today
 const UI = { wallet: 'all', period: 'month', ptype: '', fWallet: 'all', fCat: '', fType: '', q: '', rType: 'expense', pInc: 'week', pExp: 'month', wSel: '', focusQ: false, showFilters: false };
 function readUser() { try { return localStorage.getItem(TOKEN_KEY) ? JSON.parse(localStorage.getItem(USER_KEY) || 'null') : null; } catch { return null; } }
 export interface Dialog { kind: string; data?: any }
@@ -97,6 +98,12 @@ export class Store {
     if (!r.ok) throw new Error(body.error || 'Something went wrong (' + r.status + ')');
   }
 
+  /* ---------- apps such as Claude that may use this account ---------- */
+  connectInfo(request: string): Promise<{ name: string; host: string }> { return this.req('/oauth/request', { method: 'POST', body: JSON.stringify({ request }) }); }
+  connectAnswer(request: string, answer: 'yes' | 'no'): Promise<{ redirect: string }> { return this.req('/oauth/decide', { method: 'POST', body: JSON.stringify({ request, answer }) }); }
+  connectedApps(): Promise<{ url: string; apps: { id: string; name: string; since: string }[] }> { return this.req('/oauth/apps'); }
+  disconnectApp(id: string) { return this.req('/oauth/apps/' + id, { method: 'DELETE' }); }
+
   /** The Log out button: saves anything still waiting first, and asks before dropping changes that cannot be saved. */
   async signOut() {
     this.close();
@@ -124,7 +131,7 @@ export class Store {
 
   private resetSession() {
     clearTimeout(this.pushTimer); clearTimeout(this.retryTimer);
-    this.ready = false; this.dirty = false; this.offline = false; this.ranSchedules = false;
+    this.ready = false; this.dirty = false; this.offline = false; this.ranSchedules = false; localStorage.removeItem(REV_KEY);
   }
 
   /* ---------- saving to the server ----------
@@ -150,8 +157,13 @@ export class Store {
   }
   private async push() {
     const n = this.edits;
-    await this.req('/state', { method: 'PUT', body: JSON.stringify(this.S) });
+    const r = await this.req('/state', { method: 'PUT', body: JSON.stringify({ ...this.S, rev: +(localStorage.getItem(REV_KEY) || 0) }) });
     if (n === this.edits) this.dirty = false; // otherwise something changed meanwhile and still has to go
+    if (r.rev !== undefined) localStorage.setItem(REV_KEY, r.rev);
+    if (r.kept?.length) { // added by Claude since this page loaded; the server kept them, now show them too
+      for (const t of r.kept) { const i = this.S.txs.findIndex((x: any) => x.id === t.id); if (i < 0) this.S.txs.push(t); else this.S.txs[i] = t; }
+      localStorage.setItem(KEY, JSON.stringify(this.S)); this.render();
+    }
   }
   private lost() {
     this.ready = false;
@@ -163,13 +175,15 @@ export class Store {
     if (!this.token) return;
     clearTimeout(this.retryTimer);
     try {
-      const remote = await this.req('/state');
+      const { rev, ...remote } = await this.req('/state');
       if (!this.dirty && !remote.wallets?.length) this.S.settings.setup = true; // brand-new account: show the first-run setup
       if (this.dirty || !remote.wallets?.length) await this.push(); // first run, or offline edits: this browser's data wins
       else {
         const d = this.defaults();
         this.S = { ...d, ...remote, settings: { ...d.settings, ...remote.settings } };
         this.migrateIcons(); this.applyTheme();
+        if (rev !== undefined) localStorage.setItem(REV_KEY, rev);
+        if (TZ && this.S.settings.tz !== TZ) { this.S.settings.tz = TZ; this.dirty = true; }
         if (this.pendingName && !this.S.settings.name) { this.S.settings.name = this.pendingName; this.dirty = true; }
         localStorage.setItem(KEY, JSON.stringify(this.S));
       }
@@ -196,7 +210,7 @@ export class Store {
   defaults(): any {
     const cat = (name: string, type: string, icon: string, color: string) => ({ id: uid(), name, type, icon, color });
     return {
-      settings: { currency: 'USD', theme: 'light', rates: {} },
+      settings: { currency: 'USD', theme: 'light', rates: {}, tz: TZ },
       wallets: [{ id: uid(), name: 'Cash', currency: 'USD', start: 0, color: COLORS[0], icon: 'money' }],
       categories: [
         cat('Groceries', 'expense', 'shopping-cart', COLORS[0]), cat('Eating out', 'expense', 'hamburger', COLORS[5]), cat('Transport', 'expense', 'car', COLORS[1]),
