@@ -43,6 +43,8 @@ select.pill{padding-right:8px}
 .btn.sm{padding:6px 12px;font-size:13px}
 .btn.block{display:block;width:100%;padding:16px;border-radius:30px;font-size:16px;margin-bottom:10px}
 input,select,textarea{font:inherit;color:var(--text);background:var(--soft);border:1px solid transparent;border-radius:14px;padding:11px 13px;width:100%}
+/* iPhones zoom in on a field whose text is smaller than 16px, and stay zoomed in afterwards. */
+@media(pointer:coarse){input,select,textarea,select.pill{font-size:16px}}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
 input[type=checkbox]{width:auto}
 /* iPhones give their own date field a fixed size without counting the padding, so it slid over the field next to it. This makes it a normal field; the height keeps an empty one from shrinking. */
