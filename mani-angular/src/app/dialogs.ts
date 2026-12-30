@@ -291,12 +291,40 @@ export class GoalDetail {
   id: string = this.store.dialog()?.data;
   g = computed(() => { this.store.rev(); return this.store.gById(this.id); });
   hist = (g: any) => [...(g.contribs || [])].sort((a: any, b: any) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
-  snooze(g: any) { this.store.open('snooze', { s: g.auto, title: g.name, back: g.id }); }
+  snooze(g: any) { this.store.open('snooze', { s: g.auto, title: g.name, back: ['goalDetail', g.id] }); }
   async stop(g: any) { if (await this.store.ask('Stop automatic saving for this goal? Past contributions stay.', 'Stop')) { g.auto = null; this.store.commit(); } }
   async rm(g: any, c: any) {
     if (!await this.store.ask(c.txId ? 'Remove this entry and its wallet transaction?' : 'Remove this entry?', 'Remove')) return;
     if (c.txId) this.store.S.txs = this.store.S.txs.filter((t: any) => t.id !== c.txId);
     g.contribs = g.contribs.filter((x: any) => x.id !== c.id); this.store.commit();
+  }
+}
+
+/* ---------------- recurring item ---------------- */
+@Component({
+  selector: 'app-schedule',
+  imports: [SheetShell],
+  template: `@if (r(); as r) { @let c = store.cById(r.catId); @let w = store.wById(r.walletId);
+    <app-sheet-shell><span sheet-title>{{ name(r) }}</span>
+      <div [class]="'bigval ' + (r.type === 'income' ? 'inc' : 'exp')">{{ r.type === 'income' ? '+' : '−' }}{{ store.fmt(r.amount, w?.currency) }}</div>
+      <dl class="facts"><div><dt>{{ r.paused ? 'Status' : 'Next' }}</dt><dd>{{ r.paused ? 'Paused' : day(r.next) }}</dd></div><div><dt>Repeats</dt><dd>{{ every[r.freq] || r.freq }}</dd></div>
+        <div><dt>Wallet</dt><dd>{{ w?.name || '?' }}</dd></div><div><dt>Category</dt><dd>{{ c?.name || 'Uncategorized' }}</dd></div></dl>
+      @if (!r.paused) { @if (store.canUndo(r)) {<button type="button" class="mi" (click)="store.undoSkip(r)"><i [class]="ico('arrow-counter-clockwise')"></i>Undo, back to {{ short(r.undo) }}</button>}
+        @else {<button type="button" class="mi" (click)="store.skipNext(r)"><i [class]="ico('skip-forward')"></i>Skip {{ short(r.next) }}</button>} }
+      @if (store.snoozeOpts(r).length) {<button type="button" class="mi" (click)="store.open('snooze', { s: r, title: name(r), back: ['schedule', r.id] })"><i [class]="ico('clock-clockwise')"></i>Snooze</button>}
+      <button type="button" class="mi" (click)="store.togglePause(r)"><i [class]="ico(r.paused ? 'play' : 'pause')"></i>{{ r.paused ? 'Resume' : 'Pause' }}</button>
+      <button type="button" class="mi out" (click)="stop(r)"><i [class]="ico('stop-circle')"></i>Stop repeating</button>
+    </app-sheet-shell> }`
+})
+export class ScheduleSheet {
+  store = inject(Store); ico = ico; day = longDate; short = shortDate;
+  every: Record<string, string> = { daily: 'Every day', weekly: 'Every week', monthly: 'Every month', yearly: 'Every year' };
+  private id: string = this.store.dialog()?.data;
+  r = computed(() => { this.store.rev(); return this.store.S.recurring.find((x: any) => x.id === this.id); }, { equal: () => false }); // the same object changes in place
+  name = (r: any) => r.note || this.store.cById(r.catId)?.name || 'Uncategorized';
+  async stop(r: any) {
+    if (!await this.store.ask('Stop repeating this? Transactions already added stay.', 'Stop')) return;
+    this.store.S.recurring = this.store.S.recurring.filter((x: any) => x.id !== r.id); this.store.close(); this.store.commit();
   }
 }
 
@@ -314,7 +342,7 @@ export class SnoozeSheet {
   d: any = this.store.dialog()?.data;
   opts = this.store.snoozeOpts(this.d.s);
   day(n: number) { const x = parseD(this.d.s.next); x.setDate(x.getDate() + n); return shortDate(`${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`); }
-  pick(n: number) { this.store.snoozeFor(this.d.s, n); if (this.d.back) this.store.open('goalDetail', this.d.back); else this.store.close(); }
+  pick(n: number) { this.store.snoozeFor(this.d.s, n); if (this.d.back) this.store.open(this.d.back[0], this.d.back[1]); else this.store.close(); }
 }
 
 @Component({
@@ -354,10 +382,10 @@ export class MenuSheet {
 /* ---------------- host: shows whichever dialog is open ---------------- */
 @Component({
   selector: 'app-dialog-host',
-  imports: [QuestionBox, DeleteAccount, TxForm, WalletForm, CatForm, BudgetForm, GoalForm, ContribForm, GoalDetail, PlanForm, SnoozeSheet, AlertsSheet, MenuSheet],
+  imports: [QuestionBox, DeleteAccount, TxForm, WalletForm, CatForm, BudgetForm, GoalForm, ContribForm, GoalDetail, PlanForm, ScheduleSheet, SnoozeSheet, AlertsSheet, MenuSheet],
   template: `@if (store.dialog(); as d) { @switch (d.kind) {
     @case ('tx') {<app-tx-form />} @case ('wallet') {<app-wallet-form />} @case ('cat') {<app-cat-form />} @case ('budget') {<app-budget-form />}
     @case ('goalForm') {<app-goal-form />} @case ('contrib') {<app-contrib-form />} @case ('goalDetail') {<app-goal-detail />} @case ('planForm') {<app-plan-form />}
-    @case ('snooze') {<app-snooze />} @case ('alerts') {<app-alerts />} @case ('menu') {<app-menu />} @case ('deleteAccount') {<app-delete-account />} } }<app-question />`
+    @case ('schedule') {<app-schedule />} @case ('snooze') {<app-snooze />} @case ('alerts') {<app-alerts />} @case ('menu') {<app-menu />} @case ('deleteAccount') {<app-delete-account />} } }<app-question />`
 })
 export class DialogHost { store = inject(Store); }
