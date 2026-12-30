@@ -4,23 +4,31 @@ import { Component, computed, inject, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Store } from './core/store';
 import { PlanRule, Rhythm } from './core/plan';
-import { addDays, dayLabel, longDate, shortDate, today } from './core/util';
-import { ic, ico } from './core/icons';
+import { WK, addDays, dayLabel, longDate, parseD, shortDate, today } from './core/util';
+import { ico } from './core/icons';
 import { FormShell } from './shared';
 
 /** What to spend and earn today (or this week). Shown on Home and, with more buttons, on the goal itself. */
 @Component({
   selector: 'app-plan-card',
   template: `@if (view(); as v) { @let g = goal();
-    @if (v.spend; as x) {<div class="goalrow"><div class="row"><b><i [class]="ic('out')"></i>Spend at most {{ store.fmt(x.max) }}</b><span class="sub">{{ x.spent > x.max + 0.005 ? store.fmt(x.spent - x.max) + ' over' : store.fmt(x.max - x.spent) + ' left' }}</span></div>
-      <div class="strip" [class.over]="x.spent > x.max + 0.005"><i [style.width.%]="pct(x.spent, x.max)"></i></div><div class="sub sm">{{ store.fmt(x.spent) }} spent</div></div>}
-    @if (v.earn; as x) {<div class="goalrow"><div class="row"><b><i [class]="ic(x.word ? 'in' : 'goal')"></i>{{ x.word ? 'Earn' : 'Put aside' }} {{ store.fmt(x.need) }}{{ x.word ? ' from ' + x.word : '' }}</b>@if (x.time) {<span class="sub">{{ hours(x.time) }}</span>}</div>
-      <div class="strip inc"><i [style.width.%]="pct(x.got, x.need)"></i></div><div class="sub sm">{{ store.fmt(x.got) }} so far{{ v.s.todo > 0.005 ? ', ' + store.fmt(v.s.todo) + ' to go' : '' }}</div></div>}
-    @if (v.note) {<p class="plan-note" [class.warn]="v.warn">{{ v.note }}</p>}
+    @if (v.spend || v.earn) {<div class="rings-row">
+      <div class="rings"><svg viewBox="0 0 120 120" aria-hidden="true">
+        @for (r of rings(); track r.kind) {<g [class]="r.kind"><circle class="track" cx="60" cy="60" [attr.r]="r.r" />@if (r.pct > 0) {<circle class="fill" cx="60" cy="60" [attr.r]="r.r" pathLength="100" [attr.stroke-dasharray]="r.pct + ' 100'" />}</g>}</svg>
+        <i [class]="v.s.todo > 0.005 ? ico(g.icon) : ico('check')" [style.color]="v.s.todo > 0.005 ? g.color : 'var(--income)'"></i></div>
+      <div class="ring-facts">
+        @if (v.spend; as x) { @let over = x.spent > x.max + 0.005;
+          <div><span class="key spend" [class.over]="over">{{ over ? 'Over your limit' : 'Left to spend' }}</span><b [class.exp]="over" [innerHTML]="store.fmtH(over ? x.spent - x.max : x.max - x.spent)"></b><span class="sub sm">{{ store.fmt(x.spent) }} spent of {{ store.fmt(x.max) }}</span></div>}
+        @if (v.earn; as x) { @let done = v.s.todo <= 0.005;
+          <div><span class="key earn">{{ x.word ? (done ? 'Earned from ' : 'Earn from ') + x.word : done ? 'Put aside' : 'To put aside' }}</span><b [innerHTML]="store.fmtH(done ? x.got : v.s.todo)"></b>
+            <span class="sub sm">{{ done ? 'Target reached' : store.fmt(x.got) + ' of ' + store.fmt(x.need) + ' so far' }}{{ x.time && !done ? ' · ' + hours(x.time) : '' }}</span></div>}
+      </div></div>}
+    @if (!full() && week().length) {<div class="wk">@for (d of week(); track d.date) {<div [class]="d.state" role="img" [attr.aria-label]="d.tip" [title]="d.tip"><span>{{ d.name }}</span><i [style.--p]="d.pct">@if (d.icon) {<em [class]="ico(d.icon)"></em>}</i></div>}</div>}
+    @if (v.note) {<p class="plan-note" [class.warn]="v.warn"><i [class]="ico(v.warn ? 'warning' : 'sparkle')"></i>{{ v.note }}</p>}
     <div class="plan-acts" (click)="$event.stopPropagation()">
       @if (v.s.status === 'paused') {<button type="button" class="btn sm" (click)="store.togglePlan(g)">Resume</button>}
-      @if (v.s.status === 'running' && v.s.rule.word.trim()) {<button type="button" class="btn sm" (click)="income(v.s.rule.word.trim())">Add {{ v.s.rule.word.trim() }} income</button>}
-      @if (v.earn && !v.earn.word) {<button type="button" class="btn sm" (click)="store.open('contrib', { goalId: g.id, sign: 1 })">Add money</button>}
+      @if (v.s.status === 'running' && v.s.rule.word.trim()) {<button type="button" class="btn sm" [class.primary]="!full()" (click)="income(v.s.rule.word.trim())">Add {{ v.s.rule.word.trim() }} income</button>}
+      @if (v.earn && !v.earn.word) {<button type="button" class="btn sm" [class.primary]="!full()" (click)="store.open('contrib', { goalId: g.id, sign: 1 })">Add money</button>}
       @if (v.s.status === 'late') {<button type="button" class="btn sm" (click)="store.open('goalForm', g)">Change deadline</button>}
       @if (v.ready > 0 && (full() || v.s.status === 'enough')) {<button type="button" class="btn sm" (click)="store.open('contrib', { goalId: g.id, sign: 1, amount: v.ready })">Put in {{ store.fmt(v.ready) }}</button>}
       @if (full()) {<button type="button" class="btn sm" (click)="store.open('planForm', g.id)">Change plan</button>
@@ -33,11 +41,28 @@ import { FormShell } from './shared';
     } }`
 })
 export class PlanCard {
-  store = inject(Store); ic = ic; label = dayLabel; day = shortDate;
+  store = inject(Store); ico = ico; label = dayLabel; day = shortDate;
   goal = input.required<any>(); full = input(false);
   view = computed(() => { this.store.rev(); return this.store.planView(this.goal()); });
-  pct = (a: number, b: number) => b > 0 ? Math.min(100, a / b * 100) : a > 0 ? 100 : 0;
-  hours = (n: number) => `in ${+n.toFixed(1)} hour${n === 1 ? '' : 's'}`;
+  /** Outside: how much of the spending limit is left. Inside: how much is earned or put aside. Fuller is better for both. */
+  rings = computed(() => {
+    const v = this.view(), part = (a: number, b: number) => b > 0 ? Math.max(0, Math.min(100, a / b * 100)) : 0, out: { kind: string; pct: number }[] = [];
+    if (v?.spend) out.push({ kind: v.spend.spent > v.spend.max + 0.005 ? 'over' : 'spend', pct: part(v.spend.max - v.spend.spent, v.spend.max) });
+    if (v?.earn) out.push({ kind: 'earn', pct: part(v.earn.got, v.earn.need) });
+    return out.map((r, i) => ({ ...r, r: 53 - i * 16 }));
+  });
+  /** Monday to Sunday with how each finished day went. Only for plans with a target every day. */
+  week = computed(() => {
+    const v = this.view(); if (!v || v.s.rule.rhythm !== 'daily' || v.s.status === 'late') return [];
+    const t = today(), monday = addDays(t, -((parseD(t).getDay() + 6) % 7)), past = new Map(v.s.history.map(h => [h.from, h])), f = this.store.fmt;
+    return WK.map((name, i) => {
+      const date = addDays(monday, i), now = date === t, h = past.get(date), off = now ? v.s.status === 'paused' : h?.paused;
+      const target = now ? v.s.target : h?.target || 0, made = now ? v.s.target - v.s.todo : h?.made || 0, met = !off && (now ? v.s.todo : h ? target - made : 1) <= 0.005;
+      const how = off ? 'paused' : now ? met ? 'done' : 'today' : h ? `${f(made)} of ${f(target)}` : date > t ? 'still to come' : 'before the plan';
+      return { date, name, pct: off || met || !target ? 0 : Math.max(0, Math.min(100, made / target * 100)), state: (now ? 'now ' : '') + (off ? 'off' : met ? 'met' : now || h ? 'part' : 'none'), icon: off ? 'pause' : met ? 'check' : '', tip: `${shortDate(date)}: ${how}` };
+    });
+  });
+  hours = (n: number) => `${+n.toFixed(1)} hour${n === 1 ? '' : 's'}`;
   income(word: string) { this.store.open('tx', { pre: { type: 'income', labels: [word] } }); }
 }
 

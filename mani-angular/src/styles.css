@@ -1,5 +1,5 @@
 /* Pocketwise – glass theme */
-:root{--bg:#dfe9ef;--card:#fff;--glass:rgba(255,255,255,.62);--glass-b:rgba(255,255,255,.9);--soft:rgba(235,241,245,.8);--text:#12161c;--muted:#8794a1;--line:rgba(20,40,60,.08);--ink:#0b0d10;--ink-fg:#fff;--accent:#1f2933;--accent-soft:#dfe6ec;--primary:#0b0d10;--income:#1fae6b;--expense:#e5484d;--danger:#e5484d;--hatch:#8f9ba6;--shadow:0 1px 2px rgba(30,50,70,.04),0 10px 30px rgba(30,60,90,.08)}
+:root{--bg:#dfe9ef;--card:#fff;--glass:rgba(255,255,255,.62);--glass-b:rgba(255,255,255,.9);--soft:rgba(235,241,245,.8);--text:#12161c;--muted:#8794a1;--line:rgba(20,40,60,.08);--ink:#0b0d10;--ink-fg:#fff;--accent:#1f2933;--accent-soft:#dfe6ec;--primary:#0b0d10;--income:#1fae6b;--expense:#e5484d;--danger:#e5484d;--hatch:#8f9ba6;--spend:#3b82f6;--shadow:0 1px 2px rgba(30,50,70,.04),0 10px 30px rgba(30,60,90,.08)}
 body.dark{--bg:#0e1317;--card:#1a2027;--glass:rgba(34,42,50,.62);--glass-b:rgba(255,255,255,.08);--soft:rgba(255,255,255,.07);--text:#eaf0f5;--muted:#8a98a6;--line:rgba(255,255,255,.08);--ink:#f2f5f8;--ink-fg:#0b0d10;--accent:#dbe3ea;--accent-soft:#2a343d;--primary:#f2f5f8;--hatch:#6f7e8b;--shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.25)}
 *{box-sizing:border-box}
 /* Angular: routed page hosts behave like plain blocks (wide screens turn some into grids below) */
@@ -45,6 +45,9 @@ select.pill{padding-right:8px}
 input,select,textarea{font:inherit;color:var(--text);background:var(--soft);border:1px solid transparent;border-radius:14px;padding:11px 13px;width:100%}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
 input[type=checkbox]{width:auto}
+/* iPhones give their own date field a fixed size without counting the padding, so it slid over the field next to it. This makes it a normal field; the height keeps an empty one from shrinking. */
+input[type=date]{appearance:none;-webkit-appearance:none;min-width:0;min-height:41px}
+input[type=date]::-webkit-date-and-time-value{margin:0;text-align:left}
 label{display:block;font-size:12px;color:var(--muted);margin:12px 0 5px;font-weight:500}
 .row{display:flex;gap:10px;align-items:center}
 .row>*{flex:1;min-width:0}
@@ -95,10 +98,37 @@ body.dark .dots i{background:rgba(255,255,255,.25)}
 .goalrow b span{display:grid;font-size:18px}
 .goalrow .row>.sub{flex:none}
 .goalrow+.goalrow{margin-top:14px}
-.plan-note{margin:12px 0 0;font-size:13px}
+/* today's plan: activity rings, the week so far, one tip and one button */
+.today{background:radial-gradient(320px 220px at 100% 0,color-mix(in srgb,var(--gc) 24%,transparent),transparent 72%),var(--glass)}
+.rings-row{display:flex;align-items:center;gap:18px;margin:6px 0 4px}
+.rings{position:relative;flex:none;width:116px;height:116px;display:grid;place-items:center}
+.rings svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.rings i{font-size:26px}
+.rings circle{fill:none;stroke:var(--c);stroke-width:12}
+.rings .track{opacity:.18}
+.rings .fill{stroke-linecap:round;transition:stroke-dasharray .6s ease}
+.rings .spend,.key.spend{--c:var(--spend)}.rings .earn,.key.earn{--c:var(--income)}.rings .over,.key.over{--c:var(--expense)}
+.ring-facts{flex:1;min-width:0;display:grid;gap:12px}
+.ring-facts>div>*{display:block}
+.ring-facts b{font-size:22px;font-weight:500;letter-spacing:-.5px;line-height:1.25}
+.key{font-size:12px;color:var(--muted);font-weight:500;overflow-wrap:anywhere}
+.key::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:6px}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);margin-top:16px;padding-top:14px;border-top:1px solid var(--line);text-align:center;font-size:11px;color:var(--muted)}
+.wk span{display:block;margin-bottom:6px}
+.wk i{display:grid;place-items:center;width:26px;height:26px;margin:0 auto;border-radius:50%;font-size:14px}
+.wk .met i{background:var(--income);color:#fff}
+.wk .part i{background:radial-gradient(closest-side,var(--card) 76%,transparent 78%),conic-gradient(var(--income) calc(var(--p) * 1%),color-mix(in srgb,var(--income) 22%,transparent) 0)}
+.wk .off i{background:var(--soft)}
+.wk .none i::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--muted);opacity:.35}
+.wk .now span{color:var(--text);font-weight:600}
+.wk .now i{outline:2px solid var(--text);outline-offset:2px}
+.plan-note{display:flex;gap:8px;margin:14px 0 0;font-size:13px;line-height:1.45}
+.plan-note i{flex:none;font-size:18px;color:var(--muted)}
+.plan-note.warn i{color:inherit}
 .plan-note.warn,.plan-preview.warn{color:var(--expense)}
 .plan-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .plan-acts:empty{display:none}
+.today .plan-acts .btn{flex:1;padding:12px}
 .plan-acts+.sub{margin-top:10px}
 .plan-box{border:1px solid var(--line);border-radius:18px;padding:14px;margin:8px 0 16px}
 .plan-preview{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--soft);font-size:14px}
@@ -142,6 +172,15 @@ body.dark .dots i{background:rgba(255,255,255,.25)}
 .tx{display:flex;align-items:center;gap:12px;padding:10px 4px;border-radius:14px;cursor:pointer}
 .tx:hover{background:var(--soft)}
 .dot{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:22px;flex:none;background:var(--soft);border:1px solid var(--line)}
+button.tx{width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left}
+button.tx:hover{background:var(--soft)}
+.sch .info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sch .amt{display:block}
+.sch.off{opacity:.6}
+.facts{margin:10px 0 8px;padding:6px 0;border-block:1px solid var(--line)}
+.facts div{display:flex;justify-content:space-between;gap:16px;padding:7px 6px}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0;text-align:right;overflow-wrap:anywhere}
 .tx .info{flex:1;min-width:0}
 .tx .info b{display:block;font-weight:500;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tx .info small{color:var(--muted)}
@@ -159,7 +198,6 @@ body.dark .badge.up{background:#12382a;color:#4fd69a}
 body.dark .badge.down{background:#40201f;color:#ff8a83}
 .strip{height:12px;border-radius:8px;overflow:hidden;background:repeating-linear-gradient(135deg,var(--line) 0 3px,transparent 3px 6px);margin:12px 0 8px}
 .strip>i{display:block;height:100%;border-radius:8px;background:var(--ink)}
-.strip.inc>i{background:var(--income)}
 .strip.exp>i,.strip.over>i{background:var(--expense)}
 .bigval{margin-right:6px;font-size:26px;font-weight:500;letter-spacing:-.6px}
 .bignum{font-size:36px;font-weight:500;letter-spacing:-1.4px;margin:6px 0 4px}

@@ -87,7 +87,7 @@ export class PlanTabs {}
       <button type="button" class="circbtn" (click)="quick('income')"><span><i [class]="ic('in')"></i></span>Income</button>
       <button type="button" class="circbtn" (click)="quick('transfer')"><span><i [class]="ic('swap')"></i></span>Transfer</button>
       <button type="button" class="circbtn" (click)="store.go('wallets')"><span><i [class]="ic('wallet')"></i></span>Wallets</button></div>
-    @for (g of store.plansToday(); track g.id) {<section class="card tap" (click)="store.open('goalDetail', g.id)"><div class="sec"><h2>{{ g.plan.rules.at(-1).rhythm === 'weekly' ? 'This week' : 'Today' }}</h2><span class="sub">{{ g.name }}</span></div><app-plan-card [goal]="g" /></section>}
+    @for (g of store.plansToday(); track g.id) {<section class="card tap today" [style.--gc]="g.color" (click)="store.open('goalDetail', g.id)"><div class="sec"><h2>{{ g.plan.rules.at(-1).rhythm === 'weekly' ? 'This week’s plan' : 'Today’s plan' }}</h2><span class="sub">{{ g.name }}</span></div><app-plan-card [goal]="g" /></section>}
     <section class="card"><div class="sec"><h2>Recent activity</h2><a class="more" routerLink="/transactions">See all</a></div>
       <app-tx-list [list]="store.lastTxs(ui.wallet, 6)" /></section>
   </div><div>
@@ -278,37 +278,29 @@ export class Categories {
 @Component({
   selector: 'app-recurring',
   imports: [PlanTabs],
-  template: `@if (store.rev() >= 0) { @let S = store.S;
+  template: `@if (store.rev() >= 0) {
   <app-plan-tabs /><div class="head"><div><h1>Recurring</h1><div class="sub">Added automatically when they are due</div></div></div>
-  <div class="card">
-    @for (r of S.recurring; track r.id) { @let c = store.cById(r.catId); @let w = store.wById(r.walletId);
-      <div class="list-row"><div class="dot" [style.background]="c ? c.color + '22' : 'var(--soft)'" [style.color]="c ? c.color : 'var(--muted)'"><i [class]="ico(c ? c.icon : 'tag')"></i></div>
-        <div class="grow"><b>{{ c?.name || 'Uncategorized' }}</b>@if (r.paused) {<span class="chip">Paused</span>}<div class="sub" style="font-size:13px">{{ w?.name || '?' }} · {{ r.freq }} · {{ r.paused ? 'paused' : 'next ' + day(r.next) }}{{ r.note ? ' · ' + r.note : '' }}</div></div>
-        <div [class]="'amt ' + (r.type === 'income' ? 'inc' : 'exp')" style="font-weight:700">{{ r.type === 'income' ? '+' : '−' }}{{ store.fmt(r.amount, w?.currency) }}</div>
-        <span class="acts">
-          @if (!r.paused) { @if (store.canUndo(r)) {<button type="button" class="btn sm" (click)="store.undoSkip(r)">Undo skip</button>} @else {<button type="button" class="btn sm" (click)="store.skipNext(r)">Skip</button>} }
-          @if (store.snoozeOpts(r).length) {<button type="button" class="btn sm" (click)="store.open('snooze', { s: r, title: c?.name || 'Recurring' })">Snooze</button>}
-          <button type="button" class="btn sm" (click)="store.togglePause(r)">{{ r.paused ? 'Resume' : 'Pause' }}</button>
-          <button type="button" class="btn sm danger" (click)="stop(r)">Stop</button></span></div>
-    } @empty {<div class="empty">Nothing repeats yet. Choose “Repeat” when you add a transaction, like rent or salary.</div>}
-  </div>
-  @if (goalsAuto().length) {<div class="sec"><h2>Saving goals</h2></div>
-    <div class="card">@for (g of goalsAuto(); track g.id) {
-      <div class="list-row"><div class="dot" [style.background]="g.color + '22'" [style.color]="g.color"><i [class]="ico(g.icon)"></i></div>
-        <div class="grow"><b>{{ g.name }}</b>@if (g.auto.paused) {<span class="chip">Paused</span>}<div class="sub" style="font-size:13px">{{ g.auto.freq }} · {{ g.auto.paused ? 'paused' : 'next ' + day(g.auto.next) }}{{ g.walletId && g.auto.mv ? ' · from ' + (store.wById(g.walletId)?.name || 'wallet') : '' }}</div></div>
-        <div class="amt" style="font-weight:700">+{{ store.fmt(g.auto.amount) }}</div>
-        <span class="acts">
-          @if (!g.auto.paused) { @if (store.canUndo(g.auto)) {<button type="button" class="btn sm" (click)="store.undoSkip(g.auto)">Undo skip</button>} @else {<button type="button" class="btn sm" (click)="store.skipNext(g.auto)">Skip</button>} }
-          @if (store.snoozeOpts(g.auto).length) {<button type="button" class="btn sm" (click)="store.open('snooze', { s: g.auto, title: g.name })">Snooze</button>}
-          <button type="button" class="btn sm" (click)="store.togglePause(g.auto)">{{ g.auto.paused ? 'Resume' : 'Pause' }}</button>
-          <button type="button" class="btn sm danger" (click)="stopGoal(g)">Stop</button></span></div>
-    }</div>} }`
+  @for (g of groups(); track g.title) {<section class="card"><div class="sec"><h2>{{ g.title }}</h2></div>
+    @for (x of g.items; track x.id) {<button type="button" class="tx sch" [class.off]="x.paused" (click)="store.open(x.kind, x.id)">
+      <span class="dot" [style.background]="x.color ? x.color + '22' : null" [style.color]="x.color || 'var(--muted)'"><i [class]="ico(x.icon)"></i></span>
+      <span class="info"><b>{{ x.name }}</b><small>{{ x.sub }}</small></span>
+      <span class="amtc"><span [class]="'amt ' + x.cls">{{ x.amt }}</span><small class="tag sub">{{ x.paused ? 'Paused' : 'Next ' + day(x.next) }}</small></span></button>}
+  </section>} @empty {<div class="card empty">Nothing repeats yet. Choose “Repeat” when you add a transaction, like rent or salary.</div>} }`
 })
 export class Recurring {
-  store = inject(Store); ico = ico; day = longDate;
-  goalsAuto = () => this.store.S.goals.filter((g: any) => g.auto);
-  async stop(r: any) { if (!await this.store.ask('Stop repeating this? Transactions already added stay.', 'Stop')) return; this.store.S.recurring = this.store.S.recurring.filter((x: any) => x.id !== r.id); this.store.commit(); }
-  async stopGoal(g: any) { if (!await this.store.ask('Stop automatic saving for this goal? Past contributions stay.', 'Stop')) return; g.auto = null; this.store.commit(); }
+  store = inject(Store); ico = ico; day = shortDate;
+  /** What is due first comes first; paused ones go last. Tapping a row opens its details, with skip, snooze, pause and stop. */
+  groups = computed(() => {
+    this.store.rev();
+    const st = this.store, S = st.S, cap = (f: string) => f[0].toUpperCase() + f.slice(1), from = (id: string) => { const w = st.wById(id); return w ? ' · ' + w.name : ''; };
+    const rows = (type: string) => S.recurring.filter((r: any) => r.type === type).map((r: any) => {
+      const c = st.cById(r.catId), income = type === 'income';
+      return { kind: 'schedule', id: r.id, name: r.note || c?.name || 'Uncategorized', sub: cap(r.freq) + from(r.walletId), icon: c?.icon || 'tag', color: c?.color, amt: (income ? '+' : '−') + st.fmt(r.amount, st.wById(r.walletId)?.currency), cls: income ? 'inc' : 'exp', next: r.next, paused: !!r.paused };
+    });
+    const goals = S.goals.filter((g: any) => g.auto).map((g: any) => ({ kind: 'goalDetail', id: g.id, name: g.name, sub: cap(g.auto.freq) + (g.auto.mv ? from(g.walletId) : ''), icon: g.icon, color: g.color, amt: '+' + st.fmt(g.auto.amount), cls: '', next: g.auto.next, paused: !!g.auto.paused }));
+    return [{ title: 'Income', items: rows('income') }, { title: 'Payments', items: rows('expense') }, { title: 'Saving goals', items: goals }].filter(g => g.items.length)
+      .map(g => ({ ...g, items: g.items.sort((a: any, b: any) => +a.paused - +b.paused || a.next.localeCompare(b.next)) }));
+  });
 }
 
 /* ---------------- Analytics ---------------- */
