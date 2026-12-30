@@ -3,7 +3,9 @@
    The goal's missing money is spread over the days left, as a line that rises a bit every day.
    - Ahead of the line: the line stays, so the lead is used up first and the next days get lighter, down to zero.
    - Behind the line: the line is drawn again from today, so the gap is spread over all the days left.
-   It is also drawn again after a pause and when the goal itself changes. */
+   It is also drawn again after a pause and when the goal itself changes.
+
+   The server has the same calculation for Claude (Plan.java in mani-backend). Change both together. */
 
 export type Rhythm = 'daily' | 'weekly' | 'deadline';
 /** What the plan works towards; auto = all automatic saving, past and still to come. */

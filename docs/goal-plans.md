@@ -81,11 +81,11 @@ When the daily target has grown by a quarter (RM 50 to RM 62.50), MANI offers th
 
 ## Using it from an AI
 
-Today the connection can read goals but not add or change them. New actions:
+Today the connection can read goals and what a plan asks for today, but not add or change them. New actions:
 
 - add or change a goal
-- make, read, change or pause a plan
-- read today's target and the week so far
+- make, change or pause a plan
+- read today's target and the last days or weeks *(built: `get_plan`)*
 - put money into a goal
 
 When a goal is added without a plan, MANI's answer tells the AI to ask: "Would you like a plan for this?" The person can say no. The AI still cannot delete anything.
@@ -104,7 +104,7 @@ Each step is useful by itself.
 
 1. **One goal, one plan.** The form, the target rule above, the Today card and pause. *Built.* Until step 4, only one goal at a time can have a plan.
 2. **Notifications.** Morning, 11 pm and weekly. This needs the bill reminders to be live first.
-3. **AI actions.** First, goals need the protection transactions already have, so that an open MANI tab cannot overwrite what an AI just changed.
+3. **AI actions.** Reading today's plan is *built*. For the actions that change something: first, goals need the protection transactions already have, so that an open MANI tab cannot overwrite what an AI just changed.
 4. **Several goals.** The split, the wallet view and the early warning.
 5. **Falling behind and cheers.**
 6. **Other AIs,** one at a time.
