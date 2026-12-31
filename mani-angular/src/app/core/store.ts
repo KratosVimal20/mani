@@ -545,7 +545,9 @@ export class Store {
     const over = s.limit ? Math.max(0, s.spent - s.limit) : 0, need = s.target + over, ready = Math.max(0, Math.min(s.waiting, g.target - this.goalSaved(g)));
     const running = s.status === 'running', daily = running && s.rule.rhythm !== 'deadline', left = Math.max(0, g.target - this.goalSaved(g) - Math.max(0, s.waiting));
     const spend = daily && s.limit ? { max: s.spendMax, spent: s.spent } : null;
-    const earn = daily && (word || !s.limit) && some(need) ? { need, got: Math.max(0, need - s.todo), word, time: s.time } : null;
+    // With a spending limit, what there is to earn follows what was really spent: money not spent yet needs no earning. full = if the whole limit is spent.
+    const toGo = s.limit ? s.enough : s.todo, asked = s.limit ? Math.max(0, need - Math.max(0, s.limit - s.spent)) : need;
+    const earn = daily && (word || !s.limit) && some(need) ? { need: asked, full: need, toGo, got: Math.max(0, asked - toGo), word, time: s.time } : null;
     const say: string[] = []; let short: string;
     if (s.status === 'paused') { short = 'Plan paused'; say.push('Paused. These days ask for nothing, and what you spend does not count against the plan.'); }
     else if (s.status === 'late') { short = `Deadline passed · ${f(left)} missing`; say.push(`The deadline has passed and ${f(left)} is still missing. Choose a new deadline to go on.`); }
@@ -556,14 +558,14 @@ export class Store {
     } else if (!daily) { short = `${f(s.todo)} to go by ${shortDate(g.deadline)}`; say.push(`${f(s.todo)} to go by ${longDate(g.deadline)}. No daily targets.`); }
     else {
       const done = !some(s.todo);
-      short = earn && !done ? `${f(s.todo)} to go ${now}` : spend && !earn && some(s.target) ? `Spend at most ${f(spend.max)} ${now}` : `Done for ${now}`;
+      short = earn && !done ? some(toGo) ? `${f(toGo)} to go ${now}` : `On track ${now}` : spend && !earn && some(s.target) ? `Spend at most ${f(spend.max)} ${now}` : `Done for ${now}`;
       if (s.impossible) say.push(`Spending less is not enough by itself: ${now} needs ${f(s.todo)} and your limit is ${f(s.limit)}. Add extra income, move the deadline or lower the goal.`);
       else if (done) say.push(some(s.target) || some(over) ? `Done for ${now}.` + (some(s.leadNext) ? ` You are ${f(s.leadNext)} ahead.` : '') : `You are ${f(s.leadNext)} ahead, so ${week ? 'this week is a rest week' : 'today is a rest day'}.`);
       else {
         if (some(over)) say.push(`You went ${f(over)} over your limit, so ${now} needs that much more.`);
         else if (some(s.lead)) say.push(`You are ${f(s.lead)} ahead, so ${now} is lighter.`);
         else if (some(s.more)) say.push(`That is ${f(s.more)} more than before, to catch up.`);
-        if (earn && s.limit && s.enough < s.todo - 0.005) say.push(some(s.enough) ? `If you spend nothing more ${now}, ${f(s.enough)} is enough.` : `If you spend nothing more ${now}, you are done.`);
+        if (earn && s.limit && s.enough < s.todo - 0.005) say.push(`This follows what you spend. If you use your whole limit, it becomes ${f(s.todo)}.`);
         else if (spend && !earn) say.push(`That keeps ${f(s.target)} for ${g.name}.`);
       }
       if (s.history[0]?.empty) say.push(`No spending was entered ${week ? 'last week' : 'yesterday'}. Add it if something is missing.`);

@@ -19,9 +19,9 @@ import { FormShell } from './shared';
       <div class="ring-facts">
         @if (v.spend; as x) { @let over = x.spent > x.max + 0.005;
           <div><span class="key spend" [class.over]="over">{{ over ? 'Over your limit' : 'Left to spend' }}</span><b [class.exp]="over" [innerHTML]="store.fmtH(over ? x.spent - x.max : x.max - x.spent)"></b><span class="sub sm">{{ store.fmt(x.spent) }} spent of {{ store.fmt(x.max) }}</span></div>}
-        @if (v.earn; as x) { @let done = v.s.todo <= 0.005;
-          <div><span class="key earn">{{ x.word ? (done ? 'Earned from ' : 'Earn from ') + x.word : done ? 'Put aside' : 'To put aside' }}</span><b [innerHTML]="store.fmtH(done ? x.got : v.s.todo)"></b>
-            <span class="sub sm">{{ done ? 'Target reached' : store.fmt(x.got) + ' of ' + store.fmt(x.need) + ' so far' }}{{ x.time && !done ? ' · ' + hours(x.time) : '' }}</span></div>}
+        @if (v.earn; as x) { @let done = v.s.todo <= 0.005; @let none = !done && x.need <= 0.005;
+          <div><span class="key earn">{{ x.word ? (done ? 'Earned from ' : 'Earn from ') + x.word : done ? 'Put aside' : 'To put aside' }}</span><b [innerHTML]="store.fmtH(done ? x.got : x.toGo)"></b>
+            <span class="sub sm">{{ done ? 'Target reached' : none ? 'Nothing needed so far' : store.fmt(x.got) + ' of ' + store.fmt(x.need) + ' so far' }}{{ x.time && !done ? ' · ' + hours(x.time) : '' }}</span></div>}
       </div></div>}
     @if (!full() && week().length) {<div class="wk">@for (d of week(); track d.date) {<div [class]="d.state" role="img" [attr.aria-label]="d.tip" [title]="d.tip"><span>{{ d.name }}</span><i [style.--p]="d.pct">@if (d.icon) {<em [class]="ico(d.icon)"></em>}</i></div>}</div>}
     @if (v.note) {<p class="plan-note" [class.warn]="v.warn"><i [class]="ico(v.warn ? 'warning' : 'sparkle')"></i>{{ v.note }}</p>}
@@ -123,7 +123,7 @@ export class PlanForm {
     const goal = this.goal(); if (!goal.deadline || goal.deadline <= today()) return null;
     const v = this.store.planView(goal)!, f = this.store.fmt, week = this.m.rhythm === 'weekly', parts: string[] = [];
     if (v.spend) parts.push(`spend at most ${f(v.spend.max)}`);
-    if (v.earn) parts.push(`${v.earn.word ? 'earn' : 'put aside'} ${f(v.earn.need)}${v.earn.word ? ' from ' + v.earn.word : ''}`);
+    if (v.earn) parts.push(`${v.earn.word ? 'earn' : 'put aside'} ${f(v.earn.full)}${v.earn.word ? ' from ' + v.earn.word : ''}`);
     return { title: v.s.rule.rhythm === 'deadline' ? '' : week ? 'Until Sunday: ' : 'Today: ', text: v.s.impossible || !parts.length ? v.note : parts.join(' and ') + '.', warn: v.warn };
   }
   save() {

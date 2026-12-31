@@ -44,6 +44,8 @@ Example: an iPhone for RM 4,250 in 85 days needs **RM 50 a day**.
 | Limit RM 30, spent RM 10 | RM 20 is already covered, so only RM 30 of Grab is needed |
 | Limit RM 30, spent RM 45 | RM 15 too much, so RM 65 of Grab is needed |
 
+The Today card and `get_plan` show the amount for what was really spent so far, so it grows with each expense. With a limit of RM 30 and a target of RM 30, spending RM 5 means RM 5 of Grab. The day only counts as done when even the whole limit could be spent.
+
 **The next days:**
 
 | What happened on day 1 | Next days |
