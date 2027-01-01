@@ -52,7 +52,7 @@ The Today card and `get_plan` show the amount for what was really spent so far, 
 |---|---|
 | Made RM 70, so RM 20 ahead | RM 30, then back to RM 50 |
 | Made RM 150, so RM 100 ahead | Two rest days, then RM 50 |
-| Made nothing | RM 50.60 a day: the gap is spread over all the days left |
+| Made nothing | RM 50.60 a day: the gap is spread over all the days left, unless the person chooses another way |
 
 So being ahead gives time off soon, and being behind never causes one huge day. Dividing what is left by the days left would not do this: being RM 20 ahead would lower tomorrow's target by only 24 sen.
 
@@ -61,6 +61,22 @@ With RM 800 saved from salary three times before the deadline, the daily target 
 With "2 hours on weekdays, 7 on weekends", the same RM 350 a week becomes about RM 29 on a weekday and RM 102 on a weekend day.
 
 You can also choose the amounts yourself, such as RM 30 on weekdays and RM 100 on weekend days. The app then asks for exactly those, and only spreads what you missed. Public holidays you add count as weekend days.
+
+## Catching up on a missed day *(built)*
+
+When a finished day (or week) fell short, the Today card asks how to catch up. Each choice shows what it means for today. With RM 8.79 missed on 31 December:
+
+| Choice | What happens |
+|---|---|
+| Spread until the last day | RM 0.51 more today, a little every day |
+| By tomorrow | RM 4.40 more today and tomorrow |
+| Pick a date | Shared out over the days until then |
+
+- Until there is an answer, it is spread.
+- The answer can be changed on the goal's page. It covers everything missed so far. If another day is missed later, MANI asks again and keeps what was already agreed.
+- Days that can carry more take a bigger part. Days off and paused days take none; a pause moves the catching up to after it.
+- The plan has a setting "When I miss a day": ask me (the default), spread it, or next day.
+- Claude can ask the same question and save the answer (`choose_catch_up`).
 
 ## Several goals
 
@@ -83,7 +99,7 @@ When the daily target has grown by a quarter (RM 50 to RM 62.50), MANI offers th
 
 ## Using it from an AI
 
-Today the connection can read goals and what a plan asks for today, but not add or change them. New actions:
+Today the connection can read goals and what a plan asks for today, but not add or change them. The one exception is the answer on how to catch up, which it can save. New actions:
 
 - add or change a goal
 - make, change or pause a plan
@@ -106,7 +122,7 @@ Each step is useful by itself.
 
 1. **One goal, one plan.** The form, the target rule above, the Today card and pause. *Built.* Until step 4, only one goal at a time can have a plan.
 2. **Notifications.** Morning, 11 pm and weekly. This needs the bill reminders to be live first.
-3. **AI actions.** Reading today's plan is *built*. For the actions that change something: first, goals need the protection transactions already have, so that an open MANI tab cannot overwrite what an AI just changed.
+3. **AI actions.** Reading today's plan is *built*. For the actions that change something: first, goals need the protection transactions already have, so that an open MANI tab cannot overwrite what an AI just changed. The catch-up answer has this protection; the rest of a goal does not yet.
 4. **Several goals.** The split, the wallet view and the early warning.
 5. **Falling behind and cheers.**
 6. **Other AIs,** one at a time.

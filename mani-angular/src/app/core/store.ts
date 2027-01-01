@@ -198,6 +198,10 @@ export class Store {
       for (const t of r.kept) { const i = this.S.txs.findIndex((x: any) => x.id === t.id); if (i < 0) this.S.txs.push(t); else this.S.txs[i] = t; }
       localStorage.setItem(KEY, JSON.stringify(this.S)); this.render();
     }
+    if (r.answers?.length) { // how to catch up on a plan, answered in a chat or on another device meanwhile
+      for (const a of r.answers) { const g = this.gById(a.id); if (g?.plan) g.plan.catchUps = a.catchUps; }
+      localStorage.setItem(KEY, JSON.stringify(this.S)); this.render();
+    }
   }
   private lost() {
     this.ready = false;
@@ -564,13 +568,33 @@ export class Store {
       else {
         if (some(over)) say.push(`You went ${f(over)} over your limit, so ${now} needs that much more.`);
         else if (some(s.lead)) say.push(`You are ${f(s.lead)} ahead, so ${now} is lighter.`);
-        else if (some(s.more)) say.push(`That is ${f(s.more)} more than before, to catch up.`);
+        else if (some(s.more)) say.push(`${f(s.more)} was added ${now} to catch up.`);
         if (earn && s.limit && s.enough < s.todo - 0.005) say.push(`This follows what you spend. If you use your whole limit, it becomes ${f(s.todo)}.`);
         else if (spend && !earn) say.push(`That keeps ${f(s.target)} for ${g.name}.`);
       }
       if (s.history[0]?.empty) say.push(`No spending was entered ${week ? 'last week' : 'yesterday'}. Add it if something is missing.`);
     }
     return { s, spend, earn, note: say.join(' '), short, ready: Math.floor(ready * 100 + 1e-6) / 100, warn: s.impossible || s.status === 'late' };
+  }
+  /** A copy of the goal with this answer: finish what was missed by this day, or spread it over all the days left if empty. */
+  withAnswer(g: any, by: string) {
+    const on = today();
+    return { ...g, plan: { ...g.plan, catchUps: [...(g.plan.catchUps || []).filter((x: any) => x.on !== on), { on, by, at: Date.now() }] } };
+  }
+  /** What was missed and the ways to catch up, each with what it means for today (or this week). Null if there is nothing to choose. */
+  catchUp(g: any) {
+    const s = this.planOf(g), t = today(); if (!s || s.status !== 'running' || s.missed <= 0.005) return null;
+    const week = s.rule.rhythm === 'weekly', next = addDays(t, week ? 13 - (parseD(t).getDay() + 6) % 7 : 1), now = week ? 'this week' : 'today';
+    if ((week ? addDays(next, -7) : t) >= s.last) return null; // the last day: nothing left to spread over
+    const less = s.limit > 0 && !s.rule.word.trim(), day = (d: string) => d <= t ? 'today' : d === addDays(t, 1) ? 'tomorrow' : shortDate(d);
+    const what = (by: string) => { const n = this.planOf(this.withAnswer(g, by))!.more; return n <= 0.005 ? `Nothing more ${now}` : less ? `Spend ${this.fmt(n)} less ${now}` : `${this.fmt(n)} more ${now}`; };
+    const ways = [{ by: '', name: 'Spread until ' + shortDate(s.last), what: what('') }];
+    if (next < s.last) ways.push({ by: next, name: week ? 'By next week' : 'By tomorrow', what: what(next) });
+    return { ask: s.ask, missed: s.missed, by: s.by, ways, what, min: addDays(t, 1), max: s.last, now: s.by ? (s.by <= t ? 'today' : 'by ' + day(s.by)) : 'spread until ' + shortDate(s.last) };
+  }
+  chooseCatchUp(g: any, by: string, onGoal: boolean) {
+    g.plan = this.withAnswer(g, by).plan; this.commit();
+    this.toast(onGoal ? 'Saved' : 'Saved. You can change it on the goal’s page.');
   }
   /** Goals for the Today card on Home. */
   plansToday = () => this.S.goals.filter((g: any) => g.plan && g.deadline && g.plan.rules[g.plan.rules.length - 1].rhythm !== 'deadline' && this.goalSaved(g) < g.target - 0.005);

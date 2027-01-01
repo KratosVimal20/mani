@@ -164,3 +164,93 @@ test('changing the goal spreads the rest again and keeps the finished days', () 
 test('after the deadline it says so', () => { const s = run(90, spendAll(85)); assert.equal(s.status, 'late'); near(s.target, 0); near(s.waiting, 0, 'unspent money after the deadline does not count'); });
 test('a finished day without any spending entered is marked', () => assert.deepEqual(run(2, [tx(0, 'expense', 1)]).history.map(h => h.empty), [true, false]));
 test('long plans are quick', () => { const t = performance.now(); run(3000, spendAll(3000), { deadline: at(9000) }); assert.ok(performance.now() - t < 250); });
+
+/* ---------------- catching up ---------------- */
+/** 30 on weekdays, 100 on weekend days and on 1 January; RM 8.79 was missed on 31 December. */
+const own = (catchUps: any[] = [], r: Partial<PlanRule> = {}) => ({ target: 500, deadline: '2027-02-02', plan: { start: START, prior: [], rules: [rule({ earn: [30, 30, 30, 30, 30, 100, 100], ...r })], pauses: [] as any[], holidays: ['2027-01-01'], catchUps } });
+const short = [tx(0, 'expense', 0.001), tx(1, 'expense', 8.79)];
+const full = (day: number, n: number) => [tx(day, 'expense', 30), tx(day, 'income', n)];
+
+test('a missed amount is spread until the person chooses', () => {
+  const s = run(2, short, own());
+  assert.equal(s.ask, true); near(s.missed, 8.79, 'missed'); near(s.target, 100 + s.more); near(s.more, 8.79 * 100 / 1730, 'a share for each day'); assert.equal(s.by, '');
+  const later = run(3, [...short, ...full(2, s.target)], own()); // not answered yet: still asked, for what is left
+  assert.equal(later.ask, true); near(later.missed, 8.79 - s.more); near(later.target, 100 + 8.79 * 100 / 1730);
+});
+
+test('finish by tomorrow puts it on today and tomorrow', () => {
+  const o = own([{ on: at(2), by: at(3) }]), s = run(2, short, o);
+  assert.equal(s.ask, false); near(s.target, 104.395); near(s.more, 4.395); assert.equal(s.by, at(3));
+  const sat = run(3, [...short, ...full(2, 104.395)], o); near(sat.target, 104.395); near(sat.missed, 4.395);
+  const sun = run(4, [...short, ...full(2, 104.395), ...full(3, 104.395)], o); near(sun.target, 100); near(sun.more, 0); near(sun.missed, 0); assert.equal(sun.by, '');
+});
+
+test('a day can be picked, and the answer can be changed later', () => {
+  const s = run(2, short, own([{ on: at(2), by: at(5) }])); // Friday 100, Saturday 100, Sunday 100, Monday 30
+  near(s.more, 8.79 * 100 / 330); assert.equal(s.by, at(5));
+  const o = own([{ on: at(2), by: at(5) }, { on: at(3), by: '' }]), t = run(3, [...short, ...full(2, s.target)], o);
+  near(t.missed, 8.79 * 230 / 330); near(t.more, 8.79 * 230 / 330 * 100 / 1630); assert.equal(t.by, ''); assert.equal(t.ask, false);
+});
+
+test('missing again asks again, and keeps what was already agreed', () => {
+  const o = own([{ on: at(2), by: at(5) }]), s = run(3, [...short, ...full(2, 50)], o), first = 8.79 * 100 / 330;
+  assert.equal(s.ask, true); near(s.missed, 50 + 8.79); near(s.more, first + (50 + first) * 100 / 1630);
+});
+
+test('always the next day, or always spread, never asks', () => {
+  const next = run(2, short, own([], { miss: 'next' })); assert.equal(next.ask, false); near(next.target, 108.79); near(next.more, 8.79);
+  near(run(3, [...short, ...full(2, 108.79)], own([], { miss: 'next' })).target, 100);
+  const spread = run(2, short, own([], { miss: 'spread' })); assert.equal(spread.ask, false); near(spread.more, 8.79 * 100 / 1730);
+  const rest = own([], { miss: 'next', earn: [30, 30, 30, 30, 0, 0, 100] }); rest.plan.holidays = []; // Friday and Saturday are free
+  near(run(2, short, rest).target, 0); near(run(4, [...short, ...spendAll(4).slice(2)], rest).target, 108.79);
+});
+
+test('being ahead is used up before anything has to be caught up', () => {
+  const o = own([{ on: at(2), by: at(3) }]);
+  near(run(3, [...short, ...full(2, 108.79)], o).target, 100); near(run(3, [...short, ...full(2, 108.79)], o).missed, 0);
+});
+
+test('a pause moves the catching up, and does not forget it', () => {
+  const o = own([{ on: at(2), by: at(3) }]); o.plan.pauses.push({ from: at(2), to: at(5) });
+  const s = run(6, [...short, ...spendAll(6).slice(2)], o); near(s.target, 38.79); near(s.more, 8.79); // Tuesday
+  const plain = own(); plain.plan.pauses.push({ from: at(2), to: at(5) });
+  near(run(6, [...short, ...spendAll(6).slice(2)], plain).missed, 8.79, 'chosen amounts keep what was missed before the pause');
+  near(run(6, spendAll(6), { plan: { start: START, prior: [], rules: [rule()], pauses: [{ from: at(1), to: at(5) }] } }).missed, 50, 'an even share does too');
+});
+
+test('an even share and a week work the same way', () => {
+  const plan = { start: START, prior: [], rules: [rule()], pauses: [], catchUps: [{ on: at(1), by: at(2) }] };
+  near(run(1, spendAll(1), { plan }).target, 75); near(run(1, spendAll(1), { plan }).more, 25);
+  const weekly = { start: START, prior: [], rules: [rule({ rhythm: 'weekly', limit: 210 })], pauses: [], catchUps: [{ on: at(5), by: at(18) }] }, lost = [tx(0, 'expense', 150)]; // the first week is Wednesday to Sunday
+  const s = run(5, lost, { plan: weekly, target: 850 }); near(s.more, 25, 'half of it in each of two weeks'); near(s.missed, 50); near(s.target, 95);
+});
+
+test('choosing other amounts keeps what was missed', () => {
+  const o = own([{ on: at(2), by: at(3) }]); o.plan.rules.push(rule({ from: at(2), earn: [50, 50, 50, 50, 50, 100, 100] }));
+  near(run(2, short, o).target, 104.395); near(run(2, short, { ...o, plan: { ...o.plan, catchUps: [] } }).missed, 8.79); assert.equal(run(2, short, { ...o, plan: { ...o.plan, catchUps: [] } }).ask, true);
+});
+
+test('no question when there is no later day to choose', () => {
+  const o = { target: 90, deadline: at(3), plan: { start: START, prior: [], rules: [rule()], pauses: [] } };
+  assert.equal(run(1, spendAll(1), o).ask, true); near(run(2, spendAll(2), o).target, 90); assert.equal(run(2, spendAll(2), o).ask, false);
+});
+
+test('whatever is missed and chosen, doing what is asked reaches the goal exactly', () => {
+  let seed = 7; const rnd = (n: number) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % n; };
+  for (let i = 0; i < 150; i++) {
+    const miss = (['ask', 'spread', 'next'] as const)[rnd(3)], kind = rnd(3), days = 34, chosen = kind === 0;
+    const o: any = { target: 900, deadline: at(days), plan: { start: START, prior: [], rules: [rule({ miss, rhythm: kind === 2 ? 'weekly' : 'daily', ...(chosen ? { earn: [20, 30, 0, 30, 30, 50, 10] } : {}) })], pauses: rnd(3) ? [] : [{ from: at(9), to: at(9 + rnd(6)) }], catchUps: [] } };
+    const txs: PlanTx[] = []; let s = run(0, txs, o);
+    for (let d = 0; d < days; d++) {
+      txs.push(tx(d, 'expense', kind === 2 ? 30 / 7 : 30)); // the whole limit, so only income counts
+      if (d < 20 && !rnd(4)) { o.plan.catchUps = o.plan.catchUps.filter((x: any) => x.on !== at(d)); o.plan.catchUps.push({ on: at(d), by: rnd(3) ? at(d + 1 + rnd(8)) : '' }); }
+      s = run(d, txs, o);
+      assert.ok(s.more >= -0.001 && s.more <= s.target + 0.001 && s.missed >= 0, `round ${i}, day ${d}`);
+      const made = d < 20 ? [0, s.todo / 2, s.todo, s.todo + 15][rnd(4)] : s.todo;
+      if (made > 0) txs.push(tx(d, 'income', made));
+    }
+    s = run(days, txs, o);
+    const want = chosen ? 0 : 900 - s.waiting; // chosen amounts do not have to add up to the goal
+    assert.ok(Math.abs(want) < 0.5 || want < 0, `round ${i} (${miss}, ${kind}) misses ${want}`); assert.ok(s.missed < 0.01, `round ${i} still owes ${s.missed}`);
+  }
+});

@@ -128,6 +128,15 @@ body.dark .dots i{background:rgba(255,255,255,.25)}
 .plan-note i{flex:none;font-size:18px;color:var(--muted)}
 .plan-note.warn i{color:inherit}
 .plan-note.warn,.plan-preview.warn{color:var(--expense)}
+.catch{display:grid;gap:8px;margin-top:14px;padding:14px;border-radius:16px;background:var(--soft);font-size:14px;cursor:default}
+.catch>button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:46px;padding:10px 14px;border:1px solid var(--line);border-radius:13px;background:var(--card);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.catch>button span:first-child{flex:none}
+.catch>button span+span{text-align:right}
+.catch>button.on{border-color:var(--text)}
+.catch-date{display:flex;gap:8px}
+.catch-date input{flex:1;min-width:0}
+.catch-date .btn{flex:none}
+.catch-now{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}
 .plan-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .plan-acts:empty{display:none}
 .today .plan-acts .btn{flex:1;padding:12px}
