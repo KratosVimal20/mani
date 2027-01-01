@@ -7,6 +7,7 @@ import { ic, ico } from './core/icons';
 import { donut, gauge, hatchBars, line, waveChart } from './core/charts';
 import { TrustPipe } from './shared';
 import { PlanCard } from './plans';
+import { canInstall } from './core/install';
 import { PushState, pushState } from './core/push';
 
 /* ---------------- small shared pieces ---------------- */
@@ -399,9 +400,10 @@ export class Reports {
     <button type="button" class="mi" (click)="store.go('wallets')"><i [class]="ic('wallet')"></i>Wallets<i [class]="ic('next')"></i></button>
     <button type="button" class="mi" (click)="store.go('categories')"><i [class]="ic('tag')"></i>Categories<i [class]="ic('next')"></i></button>
   </section>
+  @if (canInstall) {<h2 class="set-t">Home screen</h2>
+  <section class="card set"><button type="button" class="mi" (click)="store.open('install', 'how')"><i class="ph-light ph-device-mobile"></i>Use MANI like an app<i [class]="ic('next')"></i></button></section>}
   @if (push() !== 'unsupported') {<h2 class="set-t">Bill reminders</h2>
-  @if (push() === 'install') {<section class="card set"><ol class="can steps"><li>Open MANI in Safari</li><li>Tap Share, then “Add to Home Screen”</li><li>Open MANI from its new icon and log in</li><li>Turn on reminders here</li></ol></section>
-  <p class="sub set-n">iPhones only allow notifications from apps on the home screen.</p>}
+  @if (push() === 'install') {<p class="sub set-n">iPhones only allow notifications from apps on the home screen. Add MANI there first, then turn on reminders here.</p>}
   @else {<section class="card set"><div class="srow"><span>On this device</span><div class="seg"><button type="button" [class.on]="push() !== 'on'" [disabled]="pushBusy()" (click)="remind(false)">Off</button><button type="button" [class.on]="push() === 'on'" [disabled]="pushBusy()" (click)="remind(true)">On</button></div></div></section>
   <p class="sub set-n">{{ pushBusy() ? 'One moment, this can take up to half a minute…' : push() === 'blocked' ? 'Notifications are blocked. Allow them for MANI in your device settings first.' : 'A notification in the morning, the day before a repeating payment is due and on the day.' }}</p>}}
   @if (mcpUrl()) {<h2 class="set-t">Use MANI from Claude</h2>
@@ -427,6 +429,7 @@ export class Settings {
   store = inject(Store); currencies = CURRENCIES; ic = ic; day = longDate;
   private mode = '';
   mcpUrl = signal(''); apps = signal<{ id: string; name: string; since: string }[]>([]);
+  canInstall = canInstall();
   push = signal<PushState>('unsupported'); pushBusy = signal(false);
   constructor() { this.loadApps(); this.loadPush(); }
   private loadPush() { pushState().then(s => this.push.set(s), () => {}); }

@@ -34,12 +34,14 @@ export class FormShell {
 /** Dialog frame for sheets (menu, alerts, goal detail): a title and content. */
 @Component({
   selector: 'app-sheet-shell',
-  template: `<div class="back" [class.pop]="pop()" (mousedown)="back($event)"><div class="modal sheet"><h2><ng-content select="[sheet-title]" /></h2><ng-content /></div></div>`
+  template: `<div class="back" [class.pop]="pop()" (mousedown)="back($event)"><div class="modal sheet" [class.can-x]="closable() && !pop()"><div class="sheet-top"><h2><ng-content select="[sheet-title]" /></h2>@if (closable() && !pop()) {<button type="button" class="sheet-x" aria-label="Close" (click)="store.close()"><i class="ph-light ph-x"></i></button>}</div><ng-content /></div></div>`
 })
 export class SheetShell {
   store = inject(Store);
   /** Opens as a small menu under the top-right corner on tablets and desktops. */
   pop = input(false);
+  /** Shows a close button that stays in view while the content scrolls. */
+  closable = input(true);
   back(e: MouseEvent) { if ((e.target as HTMLElement).classList.contains('back')) this.store.close(); }
 }
 

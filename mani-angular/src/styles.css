@@ -2,6 +2,7 @@
 :root{--bg:#dfe9ef;--card:#fff;--glass:rgba(255,255,255,.62);--glass-b:rgba(255,255,255,.9);--soft:rgba(235,241,245,.8);--text:#12161c;--muted:#8794a1;--line:rgba(20,40,60,.08);--ink:#0b0d10;--ink-fg:#fff;--accent:#1f2933;--accent-soft:#dfe6ec;--primary:#0b0d10;--income:#1fae6b;--expense:#e5484d;--danger:#e5484d;--hatch:#8f9ba6;--spend:#3b82f6;--shadow:0 1px 2px rgba(30,50,70,.04),0 10px 30px rgba(30,60,90,.08)}
 body.dark{--bg:#0e1317;--card:#1a2027;--glass:rgba(34,42,50,.62);--glass-b:rgba(255,255,255,.08);--soft:rgba(255,255,255,.07);--text:#eaf0f5;--muted:#8a98a6;--line:rgba(255,255,255,.08);--ink:#f2f5f8;--ink-fg:#0b0d10;--accent:#dbe3ea;--accent-soft:#2a343d;--primary:#f2f5f8;--hatch:#6f7e8b;--shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.25)}
 *{box-sizing:border-box}
+html{touch-action:pan-x pan-y} /* fingers scroll, but neither a double tap nor a pinch zooms */
 /* Angular: routed page hosts behave like plain blocks (wide screens turn some into grids below) */
 app-overview,app-transactions,app-budgets,app-goals,app-wallets,app-categories,app-recurring,app-reports,app-settings{display:block}
 body{margin:0;min-height:100vh;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);font-size:14px;-webkit-font-smoothing:antialiased;background-color:#dfe9ef;background-image:radial-gradient(900px 420px at 85% -60px,rgba(255,255,255,.95),transparent 70%),radial-gradient(700px 380px at -10% 140px,rgba(255,255,255,.7),transparent 70%),linear-gradient(180deg,#b9d1de 0,#d3e3eb 340px,#e8f0f3 680px,#f1f6f7 100%);background-attachment:fixed}
@@ -254,7 +255,7 @@ body.dark .badge.down{background:#40201f;color:#ff8a83}
 .circbtn span{width:56px;height:56px;border-radius:50%;background:var(--card);box-shadow:var(--shadow);display:grid;place-items:center;font-size:23px}
 /* modal */
 #modalRoot .back{position:fixed;inset:0;background:rgba(10,18,26,.4);display:grid;place-items:center;z-index:60;padding:14px;backdrop-filter:blur(4px)}
-.modal{background:var(--card);border-radius:28px;padding:22px;width:100%;max-width:440px;max-height:92vh;overflow:auto}
+.modal{background:var(--card);border-radius:28px;padding:22px;width:100%;max-width:440px;max-height:92vh;max-height:calc(100dvh - 48px);overflow:auto;overscroll-behavior:contain}
 .modal h2{font-size:19px;margin-bottom:6px}
 .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
 .colors span{width:28px;height:28px;border-radius:50%;cursor:pointer;border:3px solid transparent}
@@ -265,6 +266,37 @@ body.dark .badge.down{background:#40201f;color:#ff8a83}
 .icons{max-height:200px;overflow:auto;padding:2px}
 .isearch{margin:2px 0 10px;appearance:none;-webkit-appearance:none}
 .sheet h2:empty{display:none}
+/* Title and close button stay in view while the sheet scrolls */
+.can-x .sheet-top{position:sticky;top:-22px;z-index:3;display:flex;align-items:center;gap:12px;margin:-22px -22px 4px;padding:16px 16px 10px 22px;background:var(--card)}
+.can-x .sheet-top h2{flex:1;min-width:0;margin:0;overflow-wrap:anywhere}
+.sheet-x{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--soft);color:var(--text);font-size:19px;display:grid;place-items:center;cursor:pointer}
+/* "Use MANI like an app" */
+.hs-top{text-align:center;padding:6px 6px 4px}
+.hs-top img{width:76px;height:76px;border-radius:19px;box-shadow:0 8px 22px rgba(20,40,60,.2)}
+.hs-top h2{font-size:21px;font-weight:600;margin:16px 0 6px}
+.hs-top p{margin:0 auto 22px;max-width:290px;color:var(--muted);font-size:15px;line-height:1.5}
+.hs-no{display:block;width:100%;border:0;background:none;color:var(--muted);font:inherit;font-size:14px;padding:12px;cursor:pointer}
+.sheet .btn.block:last-child{margin-bottom:0}
+.hs-s{color:var(--muted);margin:0 0 16px;line-height:1.45}
+.hs-step{display:grid;grid-template-columns:28px minmax(0,1fr);gap:2px 12px;margin-bottom:14px}
+.hs-n{width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--ink-fg);display:grid;place-items:center;font-size:14px;font-weight:600}
+.hs-step b{font-size:16px;font-weight:600;align-self:center}
+.hs-step small{grid-column:2;color:var(--muted);font-size:13px}
+.hs-pic{grid-column:2;margin-top:6px;background:var(--soft);border-radius:16px;padding:9px 10px;display:flex;align-items:center;gap:8px}
+.hs-pic i{font-size:21px}
+.hs-pic>i{flex:none;font-size:16px;color:var(--muted)}
+.hs-url{flex:1;min-width:0;background:var(--card);border-radius:18px;padding:8px 12px;color:var(--muted);font-size:12.5px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hs-hit{--hit:#2f7de1;display:flex;align-items:center;gap:8px;background:var(--card);border-radius:18px;padding:6px 12px;min-height:34px;box-shadow:0 0 0 2.5px var(--hit);color:var(--hit);font-weight:500;white-space:nowrap}
+body.dark .hs-hit{--hit:#6aa9f7}
+.hs-hit.wide{flex:1;justify-content:space-between}
+.hs-hit.dot{padding:0;width:36px;height:36px;border-radius:50%;justify-content:center;flex:none}
+.hs-l{color:var(--muted);font-size:13px}
+.hs-m{flex:1;text-align:center;font-weight:600;font-size:13px}
+.hs-m.left{text-align:left}
+.hs-note{display:flex;gap:10px;align-items:center;line-height:1.45;margin:2px 0 16px}
+.hs-note img{width:38px;height:38px;border-radius:10px;flex:none}
+.hs-or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;margin:8px 0 14px}
+.hs-or:before,.hs-or:after{content:"";flex:1;height:1px;background:var(--line)}
 #modalRoot .back.ask{z-index:70}
 .ask .modal{max-width:380px}
 .ask p{margin:4px 0 0;font-size:16px;line-height:1.5}
@@ -287,7 +319,7 @@ body.dark #dock{background:rgba(24,31,38,.82)}
 /* Phones: dialogs slide up from the bottom, with their buttons always in reach */
 @media(max-width:767px){
   #modalRoot .back:not(.ask){place-items:end stretch;padding:0}
-  .back:not(.ask) .modal{max-width:none;border-radius:28px 28px 0 0;padding-bottom:calc(22px + env(safe-area-inset-bottom));animation:up .25s ease}
+  .back:not(.ask) .modal{max-width:none;border-radius:28px 28px 0 0;max-height:88vh;max-height:calc(100dvh - env(safe-area-inset-top) - 72px);padding-bottom:calc(22px + env(safe-area-inset-bottom));animation:up .25s ease}
   form.modal .actions{position:sticky;bottom:calc(-22px - env(safe-area-inset-bottom));margin:20px -22px calc(-22px - env(safe-area-inset-bottom));padding:12px 22px calc(16px + env(safe-area-inset-bottom));background:var(--card)}
 }
 @keyframes up{from{transform:translateY(40px);opacity:0}}
@@ -411,4 +443,3 @@ body.splashing #app,body.splashing #dock,body.splashing #side,body.splashing .au
 .can{margin:18px 0;padding:14px 16px 14px 34px;background:var(--soft);border-radius:16px;font-size:14px;line-height:1.7}
 .srow code{min-width:0;overflow-wrap:anywhere;font-size:13px}
 .mi.danger{color:var(--danger)}
-.steps{margin:14px 0;background:none;padding-top:0;padding-bottom:0}

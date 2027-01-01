@@ -1,9 +1,10 @@
-import { Component, ElementRef, afterNextRender, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, afterNextRender, effect, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { Store } from './core/store';
 import { NAV, ic } from './core/icons';
+import { askNow } from './core/install';
 import { DialogHost } from './dialogs';
 import { Login } from './auth';
 import { Setup } from './setup';
@@ -116,6 +117,18 @@ export class App {
   ic = ic; nav = NAV; connecting = connectRequest;
   private router = inject(Router);
   private url = toSignal(this.router.events.pipe(filter(e => e instanceof NavigationEnd), map(e => e.urlAfterRedirects)), { initialValue: '' });
+  constructor() {
+    // On a phone: once the person is logged in and has seen their home page for a moment, suggest the home screen.
+    effect(stop => {
+      if (!this.store.user() || this.store.setupOn() || this.connecting() || !askNow()) return;
+      const wait = () => setTimeout(() => {
+        if (document.hidden || document.body.classList.contains('splashing')) timer = wait(); // not seen yet
+        else if (!this.store.dialog() && !this.store.question() && askNow()) this.store.open('install'); // busy with something else: next time
+      }, 1500);
+      let timer = wait();
+      stop(() => clearTimeout(timer));
+    });
+  }
   /** Is one of these pages open? One phone tab can stand for several pages. */
   on(...pages: string[]) { return pages.includes(this.url().split(/[/?]/)[1]); }
   search() {
