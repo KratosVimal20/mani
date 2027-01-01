@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs><linearGradient id="m1l" gradientUnits="userSpaceOnUse" x1="0" y1="90" x2="0" y2="222"><stop offset="0" stop-color="#467ba2"/><stop offset="0.5" stop-color="#6fa9d2"/><stop offset="1" stop-color="#6fa9d2"/></linearGradient><linearGradient id="m1r" gradientUnits="userSpaceOnUse" x1="181.3" y1="142" x2="227.3" y2="182"><stop offset="0" stop-color="#274f6d"/><stop offset="1" stop-color="#5f9bc6"/></linearGradient><linearGradient id="m1s" gradientUnits="userSpaceOnUse" x1="124.6" y1="182" x2="236.8" y2="36.2"><stop offset="0" stop-color="#659fc8"/><stop offset="0.3" stop-color="#a3d2ef"/><stop offset="1" stop-color="#f4fbff"/></linearGradient><linearGradient id="m1d" gradientUnits="userSpaceOnUse" x1="53.9" y1="90" x2="124.6" y2="182"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d3e9f7"/></linearGradient></defs>
+<g transform="translate(128 128) scale(0.887) translate(-133.9 -129.1)">
+<path fill="url(#m1l)" d="M28 90L68 141L68 222L28 222Z"/>
+<path fill="url(#m1r)" d="M181.3 134L221.3 82L221.3 222L181.3 222Z"/>
+<path fill="url(#m1s)" d="M98.8 182L150.5 182L216.5 96.2L239.9 114.2L236.8 36.2L160.6 53.2L184 71.2Z"/>
+<path fill="url(#m1d)" d="M28 90L79.7 90L150.5 182L98.8 182Z"/>
+</g>
+</svg>
