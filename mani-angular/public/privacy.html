@@ -2,36 +2,195 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MANI – Privacy policy</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacy policy – MANI by Virney</title>
+<meta name="description" content="What MANI keeps about you, why, where it is stored and how to get it back or have it deleted.">
+<meta name="theme-color" content="#dfe9ef">
+<link rel="icon" href="favicon.ico">
+<script>
+  // Same light or dark look as the app on this device.
+  try { if (JSON.parse(localStorage.getItem('pocketwise.v1')).settings.theme === 'dark') document.documentElement.className = 'dark'; } catch { /* not used here yet */ }
+</script>
 <style>
-  :root{color-scheme:light dark}
-  body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6;max-width:640px;margin:0 auto;padding:32px 20px 64px}
-  h1{font-size:26px;margin-bottom:4px} h2{font-size:18px;margin-top:28px}
+  :root{color-scheme:light;--card:rgba(255,255,255,.72);--edge:rgba(255,255,255,.9);--soft:rgba(226,235,241,.75);--text:#12161c;--muted:#5d6b78;--line:rgba(20,40,60,.1);--link:#1d5fc4;--bar:rgba(223,233,239,.82);--bg:#dfe9ef}
+  .dark{color-scheme:dark;--card:rgba(34,42,50,.66);--edge:rgba(255,255,255,.08);--soft:rgba(255,255,255,.06);--text:#eaf0f5;--muted:#9fadba;--line:rgba(255,255,255,.1);--link:#8ab8ff;--bar:rgba(14,19,23,.82);--bg:#0e1317}
+  *{box-sizing:border-box}
+  html{background:var(--bg);scroll-behavior:smooth;scroll-padding-top:84px;-webkit-text-size-adjust:100%}
+  body{margin:0;font:16px/1.65 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);-webkit-font-smoothing:antialiased;background:linear-gradient(180deg,#b9d1de 0,#d3e3eb 340px,#e8f0f3 680px,#f1f6f7 100%) no-repeat}
+  .dark body{background:linear-gradient(180deg,#16222b 0,#10181e 400px,#0d1216 100%) no-repeat}
+  a{color:var(--link);text-underline-offset:3px;overflow-wrap:anywhere}
+  header{position:sticky;top:0;z-index:2;background:var(--bar);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+  .bar,main,footer{max-width:760px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
+  .bar{display:flex;align-items:center;justify-content:space-between;height:64px}
+  /* the same round X as on the cards in the app */
+  .close{flex:none;width:44px;height:44px;border-radius:50%;background:var(--card);color:var(--text);display:grid;place-items:center}
+  .close svg{width:19px;height:19px;stroke-width:12;stroke-linecap:round}
+  svg{fill:none;stroke:currentColor}
+  .logo{height:26px;stroke-width:3.2;stroke-miterlimit:2}
+  h1{font-size:clamp(30px,7vw,42px);line-height:1.15;letter-spacing:-.02em;margin:40px 0 10px}
+  h2{font-size:21px;line-height:1.3;letter-spacing:-.01em;margin:0 0 12px}
+  p{margin:0 0 12px} ul{margin:0 0 12px;padding-left:22px} li{margin-bottom:6px}
+  .lead{font-size:18px;color:var(--muted);max-width:38em}
+  .date{font-size:14px;color:var(--muted);margin-bottom:28px}
+  section,nav{background:var(--card);border:1px solid var(--edge);border-radius:24px;padding:24px;margin:0 0 16px}
+  section>:last-child,nav>:last-child{margin-bottom:0}
+  nav ol{columns:2;column-gap:28px;margin:0;padding-left:26px;font-size:15px}
+  .short{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:0 0 16px;padding:0;list-style:none}
+  .short li{background:var(--card);border:1px solid var(--edge);border-radius:20px;padding:18px;margin:0;font-size:15px;line-height:1.5;color:var(--muted)}
+  .short b{display:block;color:var(--text);font-size:16px;margin-bottom:2px}
+  dl{margin:0 0 12px} dl>div{display:grid;grid-template-columns:190px 1fr;gap:4px 20px;padding:14px 0;border-top:1px solid var(--line)}
+  dl>div:first-child{border-top:0;padding-top:0} dt{font-weight:600} dd{margin:0;color:var(--muted)}
+  .box{background:var(--soft);border-radius:16px;padding:14px 16px}
+  footer{padding-top:12px;padding-bottom:calc(48px + env(safe-area-inset-bottom));font-size:14px;color:var(--muted);text-align:center}
+  @media (max-width:600px){nav ol{columns:1}.short,dl>div{grid-template-columns:1fr}section,nav{padding:20px}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  @media print{header,nav{display:none}body,section{background:none;border:0}}
 </style>
 </head>
 <body>
-<h1>MANI privacy policy</h1>
-<p>Last updated 29 December 2026. MANI is a personal money manager run by Vimal Bathumaly.</p>
+<header><div class="bar">
+  <svg class="logo" viewBox="4 18 98 42" role="img" aria-label="MANI"><path d="M10.2 53.5V34.5L24.5 49.5L48 26M40 25H48.5V33.5M38.5 37V53.5M45 53.5L55.5 33.5L65.8 53.5M72.2 53.5V34.5L86.7 53.5V34.5M96 34.5V53.5"/></svg>
+  <a class="close" href="./" aria-label="Close"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M200 56 56 200M200 200 56 56"/></svg></a>
+</div></header>
 
-<h2>What is stored</h2>
-<ul>
-  <li>Your account: name and email address. If you sign up with a password, only a scrambled (hashed) form of it is kept.</li>
-  <li>If you use Google sign-in: your name, email address and profile picture link from Google. MANI does not get your Google password and cannot read your Gmail, Drive or other Google data.</li>
-  <li>What you enter in the app: wallets, transactions, categories, budgets, recurring payments, goals and settings.</li>
+<main>
+<h1>Privacy policy</h1>
+<p class="lead">MANI helps you keep track of your money, so you trust us with personal information. This page explains what we keep, why we keep it, and what you can do about it.</p>
+<p class="date">Last updated: 1 January 2027</p>
+
+<ul class="short" aria-label="In short">
+  <li><b>Your data is yours</b>You can see it, change it, download it or ask us to erase it.</li>
+  <li><b>We never sell it</b>MANI has no ads and no tracking for advertising or statistics.</li>
+  <li><b>No access to your bank</b>MANI only knows what you, or an app you connect, put in.</li>
+  <li><b>You decide who connects</b>AI apps see your data only after you log in and press Allow.</li>
 </ul>
 
-<h2>How it is used</h2>
-<p>Only to log you in, show you your own data and send password reset emails. It is not sold, not used for advertising and not shared with anyone for their own purposes. MANI has no ads or analytics trackers.</p>
+<nav aria-label="On this page"><h2>On this page</h2><ol>
+  <li><a href="#who">Who we are</a></li>
+  <li><a href="#collect">What we collect</a></li>
+  <li><a href="#use">How we use it</a></li>
+  <li><a href="#google">Signing in with Google</a></li>
+  <li><a href="#ai">Connecting AI apps</a></li>
+  <li><a href="#share">Who we share it with</a></li>
+  <li><a href="#where">Where it is stored</a></li>
+  <li><a href="#device">Cookies and your device</a></li>
+  <li><a href="#keep">How long we keep it</a></li>
+  <li><a href="#safe">How we protect it</a></li>
+  <li><a href="#rights">Your rights and choices</a></li>
+  <li><a href="#young">Young people</a></li>
+  <li><a href="#changes">Changes to this policy</a></li>
+  <li><a href="#contact">Contact us</a></li>
+</ol></nav>
 
-<h2>Where it is kept</h2>
-<p>Accounts and app data are stored in a database hosted by <a href="https://neon.com">Neon</a> in Singapore, which also handles login and sends the reset emails. The app runs on <a href="https://render.com">Render</a> in the United States. These companies process the data to provide the service.</p>
-<p>Your browser also keeps a copy of your data and your login on your device, so the app opens quickly. Logging out removes it. A short-lived cookie is used while you sign in with Google.</p>
+<section id="who"><h2>1. Who we are</h2>
+<p>MANI is made and run by Virney (virney.com). In this policy, “Virney”, “we” and “us” mean Virney, and “MANI” means the app and the service behind it. Virney is responsible for the personal data described here.</p></section>
 
-<h2>Keeping and deleting</h2>
-<p>Your data is kept while you have an account. To have your account and data deleted, or to ask for a copy, email <a href="mailto:vimalbathumaly2020@gmail.com">vimalbathumaly2020@gmail.com</a> from the address you signed up with. You can also remove MANI's access at any time in your <a href="https://myaccount.google.com/connections">Google Account</a>.</p>
+<section id="collect"><h2>2. What we collect</h2>
+<dl>
+  <div><dt>Your account</dt><dd>Your name and email address. If you choose a password, we only keep a scrambled (hashed) form of it, which we cannot read.</dd></div>
+  <div><dt>What you enter</dt><dd>Wallets and their balances, income, expenses and transfers, categories, notes and labels, budgets, repeating payments, saving goals and plans, and your settings, such as currency and time zone.</dd></div>
+  <div><dt>Google sign-in</dt><dd>If you use it: your name, email address and a link to your profile picture.</dd></div>
+  <div><dt>Connected AI apps</dt><dd>If you connect one: its name, when you connected it and when it was last used.</dd></div>
+  <div><dt>Bill reminders</dt><dd>If you turn them on: the address your device uses to receive notifications.</dd></div>
+  <div><dt>Technical information</dt><dd>Like most online services, the companies that host MANI receive your IP address and browser type when you use it. Our server also writes down errors so we can fix them.</dd></div>
+</dl>
+<p>We need your name and email address to give you an account. Everything else is up to you, but features that depend on it will not work without it.</p>
+<p class="box">MANI never asks for your bank login, card number or PIN. Please do not put them in notes either.</p></section>
 
-<h2>Questions and changes</h2>
-<p>Write to <a href="mailto:vimalbathumaly2020@gmail.com">vimalbathumaly2020@gmail.com</a>. Changes to this policy are posted on this page with a new date.</p>
+<section id="use"><h2>3. How we use it</h2>
+<ul>
+  <li>To create your account, log you in and send you password reset emails.</li>
+  <li>To show you your money: balances, budgets, goals, plans and reports.</li>
+  <li>To send bill reminders, if you turn them on.</li>
+  <li>To let an AI app work with your data, if you connect one.</li>
+  <li>To keep MANI safe, find and fix problems, and answer when you write to us.</li>
+  <li>To follow the law.</li>
+</ul>
+<p>We use your data because you asked us to provide MANI, and because you agreed to it, for example by turning on reminders or connecting an app. You can change your mind at any time. We do not use your data for advertising, sell it, or train AI with it.</p></section>
+
+<section id="google"><h2>4. Signing in with Google</h2>
+<p>If you choose “Continue with Google”, Google gives us your name, email address and a link to your profile picture. We use these only to create your account and log you in. We store them with your account, and share them only with the company that runs our login system (see section 6).</p>
+<p>We never receive your Google password, and we cannot read your Gmail, Drive, contacts or other Google data. You can remove MANI’s access at any time in your <a href="https://myaccount.google.com/connections">Google Account</a>.</p>
+<p>MANI’s use of information received from Google follows the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including its Limited Use requirements.</p></section>
+
+<section id="ai"><h2>5. Connecting AI apps</h2>
+<p>You can connect MANI to an AI app, such as Claude, ChatGPT or Gemini. This only happens if you start it, log in to MANI and press Allow.</p>
+<ul>
+  <li><b>A connected app can</b> see your wallets, transactions, categories, budgets, goals and plans, add and correct transactions, and save how you want to catch up on a plan.</li>
+  <li><b>It cannot</b> delete anything in MANI or see your password.</li>
+  <li><b>What it reads goes to the company behind that app</b>, such as Anthropic, OpenAI or Google. That company’s own privacy policy then applies, so please read it first.</li>
+  <li><b>You can disconnect it</b> at any time in Settings, under AI apps. It then loses access to MANI at once, but what it already read stays with that company.</li>
+</ul></section>
+
+<section id="share"><h2>6. Who we share it with</h2>
+<p>We share data only with companies that help us run MANI, and with apps you connect yourself:</p>
+<dl>
+  <div><dt>Neon, part of Databricks</dt><dd>Stores the database, runs the login system and sends password reset emails. <a href="https://neon.com/privacy-policy">Databricks’ privacy notice</a></dd></div>
+  <div><dt>Render</dt><dd>Runs the app and our server. <a href="https://render.com/privacy">Render’s privacy policy</a></dd></div>
+  <div><dt>Google</dt><dd>Confirms who you are, if you sign in with Google.</dd></div>
+  <div><dt>Apple, Google, Mozilla or Microsoft</dt><dd>Deliver bill reminders to your device, if you turn them on. The text is encrypted, so they cannot read it.</dd></div>
+  <div><dt>AI apps you connect</dt><dd>See section 5.</dd></div>
+</dl>
+<p>We may also have to share data if the law or a court requires it. If MANI ever moves to another owner, your data may move with it, and this policy will keep protecting it until you are told otherwise.</p></section>
+
+<section id="where"><h2>7. Where it is stored</h2>
+<p>Your account and money data are stored in Singapore. Our server, which handles the data while you use MANI, runs in the United States. This means your data may be handled outside the country you live in.</p></section>
+
+<section id="device"><h2>8. Cookies and your device</h2>
+<p>MANI has no advertising or tracking cookies. It uses:</p>
+<ul>
+  <li><b>A copy of your data and your login</b>, kept in your browser so the app opens quickly and works without internet. Logging out removes them from that device.</li>
+  <li><b>Small notes for the app itself</b>, such as whether you asked not to see the home screen suggestion again. These stay on your device.</li>
+  <li><b>One short-lived cookie</b> while you sign in with Google, to make sure it is really you coming back.</li>
+</ul>
+<p>If you share your phone or computer, please log out when you are done.</p></section>
+
+<section id="keep"><h2>9. How long we keep it</h2>
+<ul>
+  <li><b>While you have an account</b>, we keep your data so MANI can work.</li>
+  <li><b>When you delete your account</b> in Settings, nobody can log in to it any more, connected AI apps are cut off and reminders stop. Your data stays locked in our database, so we can bring your account back if you change your mind.</li>
+  <li><b>When you ask us to erase your data</b>, we remove your account and everything in it for good, within 30 days. Write to us from the email address of your account. Our database provider may hold restore copies for a short time after that.</li>
+  <li><b>When you turn off reminders or disconnect an AI app</b>, we remove that device address or connection.</li>
+</ul></section>
+
+<section id="safe"><h2>10. How we protect it</h2>
+<ul>
+  <li>Everything sent between your device and MANI is encrypted.</li>
+  <li>Each account can only reach its own data, and logins expire after 30 days.</li>
+  <li>AI apps get their own limited pass, never your password.</li>
+  <li>We look at your data only when we have to: to fix a problem, to keep MANI safe, when you ask us to, or when the law requires it.</li>
+</ul>
+<p>No service can promise perfect security. If something happens that puts your data at risk, we will tell you and the authorities as the law requires.</p></section>
+
+<section id="rights"><h2>11. Your rights and choices</h2>
+<dl>
+  <div><dt>See and correct</dt><dd>Your data is in the app, where you can change it at any time.</dd></div>
+  <div><dt>Take it with you</dt><dd>Settings, “Download my data” or “Export transactions (CSV)”.</dd></div>
+  <div><dt>Delete</dt><dd>Settings, “Delete my account”. To erase everything for good, write to us.</dd></div>
+  <div><dt>Change your mind</dt><dd>Turn off reminders or disconnect AI apps in Settings, or remove MANI in your Google Account.</dd></div>
+  <div><dt>Ask or object</dt><dd>Write to us to ask what we hold about you, to limit how we use it, or to object. We answer within 21 days.</dd></div>
+</dl>
+<p>If you are not happy with our answer, you can complain to your data protection authority. In Malaysia, that is the <a href="https://www.pdp.gov.my">Personal Data Protection Commissioner</a>.</p></section>
+
+<section id="young"><h2>12. Young people</h2>
+<p>If you are under 18, please ask a parent or guardian before you use MANI. If you believe a child has given us data without permission, write to us and we will erase it.</p></section>
+
+<section id="changes"><h2>13. Changes to this policy</h2>
+<p>When MANI changes, this page may change too. The date at the top shows the latest version. If a change matters for how we use your data, we will tell you in MANI or by email before it applies.</p></section>
+
+<section id="contact"><h2>14. Contact us</h2>
+<p>For questions, requests or complaints about your privacy, write to <a href="mailto:vimalbathumaly2020@gmail.com">vimalbathumaly2020@gmail.com</a>. Please use the email address of your MANI account, so we know it is you.</p></section>
+</main>
+
+<footer>© 2027 Virney</footer>
+
+<script>
+  // Back to where the person was in MANI. Opened from a link somewhere else, it goes to MANI's start page.
+  if (document.referrer.startsWith(location.origin + '/') && history.length > 1)
+    document.querySelector('.close').addEventListener('click', e => {
+      e.preventDefault();
+      location.hash ? location.assign('./#/settings') : history.back(); // after "On this page", back would only jump within this page
+    });
+</script>
 </body>
 </html>

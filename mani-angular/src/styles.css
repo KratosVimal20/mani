@@ -442,6 +442,8 @@ body.splashing #app,body.splashing #dock,body.splashing #side,body.splashing .au
 .auth-card .btn.block.auth-google{margin-top:10px}
 .auth-error{margin-top:12px;color:var(--expense,#c0392b);font-size:13px;text-align:center}
 .auth-switch{text-align:center;margin-top:16px;font-size:13px}
+.auth-legal{text-align:center;margin-top:14px;font-size:12px}
+.auth-legal a{color:inherit}
 .auth-forgot{text-align:right;margin-top:8px;font-size:13px}
 .auth-forgot a{color:var(--muted);cursor:pointer;text-decoration:underline}
 .auth-notice{margin-top:12px;color:var(--text);font-size:13px;text-align:center;background:var(--soft);border-radius:12px;padding:10px 12px}

@@ -41,6 +41,7 @@ type Mode = 'login' | 'register' | 'forgot' | 'reset';
         @default {<a (click)="go('login')">Back to log in</a>}
       }
     </div>
+    <div class="sub auth-legal">@if (mode() === 'register') {By creating an account, you agree to our <a href="privacy.html">privacy policy</a>.} @else {<a href="privacy.html">Privacy policy</a>}</div>
   </form></div>`
 })
 export class Login {

@@ -415,7 +415,7 @@ export class Reports {
     <button type="button" class="mi" (click)="pickFile('csv', file)"><i [class]="ic('up')"></i>Import transactions (CSV)</button>
     <button type="button" class="mi" (click)="store.exportJson()"><i [class]="ic('down')"></i>Download my data</button>
     <button type="button" class="mi" (click)="pickFile('json', file)"><i [class]="ic('up')"></i>Restore from a download</button>
-    <a class="mi" href="privacy.html" target="_blank" rel="noopener"><i [class]="ic('shield')"></i>Privacy policy<i [class]="ic('next')"></i></a>
+    <a class="mi" href="privacy.html"><i [class]="ic('shield')"></i>Privacy policy<i [class]="ic('next')"></i></a>
     <input type="file" hidden #file (change)="read(file)">
   </section>
   <p class="sub set-n">“Download my data” saves everything in one file, which you can also restore from. CSV columns: date, type, wallet, category, amount, note, labels.</p>
