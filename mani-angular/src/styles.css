@@ -454,7 +454,21 @@ body.splashing #app,body.splashing #dock,body.splashing #side,body.splashing .au
 .pick button.on{border-color:var(--text);font-weight:600}
 .auth-switch a{color:var(--text);font-weight:600;cursor:pointer;text-decoration:underline}
 #app,#dock,#side{transition:opacity .5s ease}
-/* "Connect Claude?" screen and connected apps in Settings */
+/* "Connect ChatGPT?" screen and the AI apps card */
+.ai-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.ai-name .sub{display:block;font-weight:400}
+.ai-list{margin:0 0 4px;padding:0 14px;border-radius:18px;background:var(--soft)}
+.ai-list>div+div{border-top:1px solid var(--line)}
+.ai-list .mi{padding:13px 0;border-radius:0;background:none}
+.ai-more{padding:0 0 14px 36px;font-size:13.5px;line-height:1.45}
+.ai-more p{margin:0 0 8px}
+.ai-more>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ai-more .btn,.hs-pic .btn{background:var(--card);text-decoration:none}
+.ai-more .btn.dark{background:var(--text);color:var(--card)}
+.ai-h{margin:20px 0 12px;font-size:16px}
+.ai-note{margin:4px 0 0;font-size:12px;line-height:1.45}
+.auth-card h1{overflow-wrap:anywhere}
+.can.warn{padding:14px 16px;background:color-mix(in srgb,var(--danger) 10%,transparent);line-height:1.5}
 .can{margin:18px 0;padding:14px 16px 14px 34px;background:var(--soft);border-radius:16px;font-size:14px;line-height:1.7}
-.srow code{min-width:0;overflow-wrap:anywhere;font-size:13px}
+.hs-pic code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px}
 .mi.danger{color:var(--danger)}

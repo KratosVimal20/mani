@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { Store } from './core/store';
 
-/** Claude sends people here as #/connect?request=…. Kept for this tab, because logging in with Google leaves the page and comes back. */
+/** AI apps send people here as #/connect?request=…. Kept for this tab, because logging in with Google leaves the page and comes back. */
 const KEY = 'mani.connect';
 if (location.hash.startsWith('#/connect?')) {
   sessionStorage.setItem(KEY, new URLSearchParams(location.hash.slice(location.hash.indexOf('?') + 1)).get('request') || '');
@@ -9,7 +9,7 @@ if (location.hash.startsWith('#/connect?')) {
 }
 export const connectRequest = signal(sessionStorage.getItem(KEY) || '');
 
-/** Asks the logged-in person whether an app such as Claude may use their account. */
+/** Asks the logged-in person whether an AI app may use their account. */
 @Component({
   selector: 'app-connect',
   template: `<div class="auth"><div class="auth-card card">
@@ -17,11 +17,14 @@ export const connectRequest = signal(sessionStorage.getItem(KEY) || '');
     @if (name()) {
       <h1>Connect {{ name() }}?</h1>
       <div class="sub">to {{ store.user()?.email }}</div>
+      @if (unknown()) {<div class="can warn" role="alert"><b>MANI doesn’t know this app.</b> Check that the address above belongs to the app you are using. If you don’t recognise it, don’t allow it.</div>}
       <ul class="can"><li>See your wallets, transactions, budgets and goals</li><li>Add transactions and correct them</li><li>It cannot delete anything or see your password</li></ul>
-      <div class="sub">Only allow this if you just started it yourself. You can disconnect it any time in Settings.</div>
+      <div class="sub">Only allow this if you just started it yourself. The company behind the app will see the data it reads. You can disconnect it any time in Settings.</div>
       @if (error()) {<div class="auth-error" role="alert">{{ error() }}</div>}
-      <button type="button" class="btn primary block" [disabled]="busy()" (click)="answer('yes')">{{ busy() ? 'Please wait…' : 'Allow' }}</button>
-      <button type="button" class="btn block auth-google" [disabled]="busy()" (click)="answer('no')">Don’t allow</button>
+      @if (unknown()) {<button type="button" class="btn primary block" [disabled]="busy()" (click)="answer('no')">Don’t allow</button>
+      <button type="button" class="btn block auth-google" [disabled]="busy()" (click)="answer('yes')">{{ busy() ? 'Please wait…' : 'Allow anyway' }}</button>}
+      @else {<button type="button" class="btn primary block" [disabled]="busy()" (click)="answer('yes')">{{ busy() ? 'Please wait…' : 'Allow' }}</button>
+      <button type="button" class="btn block auth-google" [disabled]="busy()" (click)="answer('no')">Don’t allow</button>}
       <div class="sub auth-switch">Not you? <a (click)="store.logout()">Use another account</a></div>
     } @else if (error()) {
       <h1>Not connected</h1><div class="auth-error" role="alert">{{ error() }}</div>
@@ -31,11 +34,11 @@ export const connectRequest = signal(sessionStorage.getItem(KEY) || '');
 })
 export class Connect {
   store = inject(Store);
-  name = signal(''); error = signal(''); busy = signal(false);
+  name = signal(''); unknown = signal(false); error = signal(''); busy = signal(false);
 
   constructor() {
     if (window.top !== window.self) { this.error.set('Open MANI in its own tab to connect.'); return; } // another site must not hide this page under its own buttons
-    this.store.connectInfo(connectRequest()).then(i => this.name.set(i.name), e => this.error.set(this.why(e)));
+    this.store.connectInfo(connectRequest()).then(i => { this.unknown.set(i.known === false); this.name.set(i.name); }, e => this.error.set(this.why(e)));
   }
   leave() { sessionStorage.removeItem(KEY); connectRequest.set(''); }
   async answer(a: 'yes' | 'no') {

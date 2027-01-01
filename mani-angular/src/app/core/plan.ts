@@ -6,7 +6,7 @@
      as long as they have not answered), or the line stays and the gap comes on top, until the day they picked or on the next day.
    It is also drawn again after a pause and when the goal itself changes.
 
-   The server has the same calculation for Claude (Plan.java in mani-backend). Change both together. */
+   The server has the same calculation for AI apps (Plan.java in mani-backend). Change both together. */
 
 export type Rhythm = 'daily' | 'weekly' | 'deadline';
 /** What the plan works towards; auto = all automatic saving, past and still to come. */

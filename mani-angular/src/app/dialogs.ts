@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Store } from './core/store';
 import { COLORS, CURRENCIES, longDate, nextDate, parseD, shortDate, today, uid } from './core/util';
 import { GOAL_ICONS, ICONS, WALLET_ICONS, ic, ico } from './core/icons';
+import { AiAppsSheet } from './ai-apps';
 import { InstallSheet } from './install';
 import { ColorPicker, FormShell, IconPicker, QuestionBox, SheetShell } from './shared';
 import { PlanCard, PlanForm } from './plans';
@@ -383,10 +384,10 @@ export class MenuSheet {
 /* ---------------- host: shows whichever dialog is open ---------------- */
 @Component({
   selector: 'app-dialog-host',
-  imports: [QuestionBox, DeleteAccount, TxForm, WalletForm, CatForm, BudgetForm, GoalForm, ContribForm, GoalDetail, PlanForm, ScheduleSheet, SnoozeSheet, AlertsSheet, MenuSheet, InstallSheet],
+  imports: [QuestionBox, DeleteAccount, TxForm, WalletForm, CatForm, BudgetForm, GoalForm, ContribForm, GoalDetail, PlanForm, ScheduleSheet, SnoozeSheet, AlertsSheet, MenuSheet, InstallSheet, AiAppsSheet],
   template: `@if (store.dialog(); as d) { @switch (d.kind) {
     @case ('tx') {<app-tx-form />} @case ('wallet') {<app-wallet-form />} @case ('cat') {<app-cat-form />} @case ('budget') {<app-budget-form />}
     @case ('goalForm') {<app-goal-form />} @case ('contrib') {<app-contrib-form />} @case ('goalDetail') {<app-goal-detail />} @case ('planForm') {<app-plan-form />}
-    @case ('schedule') {<app-schedule />} @case ('snooze') {<app-snooze />} @case ('alerts') {<app-alerts />} @case ('menu') {<app-menu />} @case ('deleteAccount') {<app-delete-account />} @case ('install') {<app-install />} } }<app-question />`
+    @case ('schedule') {<app-schedule />} @case ('snooze') {<app-snooze />} @case ('alerts') {<app-alerts />} @case ('menu') {<app-menu />} @case ('deleteAccount') {<app-delete-account />} @case ('install') {<app-install />} @case ('ai') {<app-ai-apps />} } }<app-question />`
 })
 export class DialogHost { store = inject(Store); }

@@ -383,6 +383,7 @@ export class Reports {
 /* ---------------- Settings ---------------- */
 @Component({
   selector: 'app-settings',
+  host: { '(document:visibilitychange)': 'store.loadAiApps()' }, // back from connecting an app in another tab
   template: `@if (store.rev() >= 0) { @let S = store.S;
   <div class="head"><h1>Settings</h1></div>
   <section class="card who"><span class="avatar">{{ store.initial() }}</span><div><b>{{ store.displayName() }}</b><div class="sub">{{ store.user()?.email }}</div></div></section>
@@ -406,12 +407,8 @@ export class Reports {
   @if (push() === 'install') {<p class="sub set-n">iPhones only allow notifications from apps on the home screen. Add MANI there first, then turn on reminders here.</p>}
   @else {<section class="card set"><div class="srow"><span>On this device</span><div class="seg"><button type="button" [class.on]="push() !== 'on'" [disabled]="pushBusy()" (click)="remind(false)">Off</button><button type="button" [class.on]="push() === 'on'" [disabled]="pushBusy()" (click)="remind(true)">On</button></div></div></section>
   <p class="sub set-n">{{ pushBusy() ? 'One moment, this can take up to half a minute…' : push() === 'blocked' ? 'Notifications are blocked. Allow them for MANI in your device settings first.' : 'A notification in the morning, the day before a repeating payment is due and on the day.' }}</p>}}
-  @if (mcpUrl()) {<h2 class="set-t">Use MANI from Claude</h2>
-  <section class="card set">
-    <div class="srow"><code>{{ mcpUrl() }}</code><button type="button" class="btn sm" (click)="copyUrl()">Copy</button></div>
-    @for (a of apps(); track a.id) {<div class="srow"><span>{{ a.name }}<br><span class="sub sm">Since {{ day(a.since) }}</span></span><button type="button" class="btn sm" (click)="disconnect(a)">Disconnect</button></div>}
-  </section>
-  <p class="sub set-n">In Claude, add a custom connector with this address, then log in and allow it. Claude can look things up, add transactions and correct them. It cannot delete.</p>}
+  @if (store.aiApps().url) {<h2 class="set-t">AI apps</h2>
+  <section class="card set"><button type="button" class="mi" (click)="store.open('ai')"><i class="ph-light ph-plugs-connected"></i><span class="ai-name">Use MANI from your AI app<span class="sub sm">{{ connected() }}</span></span><i [class]="ic('next')"></i></button></section>}
   <h2 class="set-t">Your data</h2>
   <section class="card set">
     <button type="button" class="mi" (click)="store.exportCsv()"><i [class]="ic('down')"></i>Export transactions (CSV)</button>
@@ -428,10 +425,9 @@ export class Reports {
 export class Settings {
   store = inject(Store); currencies = CURRENCIES; ic = ic; day = longDate;
   private mode = '';
-  mcpUrl = signal(''); apps = signal<{ id: string; name: string; since: string }[]>([]);
   canInstall = canInstall();
   push = signal<PushState>('unsupported'); pushBusy = signal(false);
-  constructor() { this.loadApps(); this.loadPush(); }
+  constructor() { this.store.loadAiApps(); this.loadPush(); }
   private loadPush() { pushState().then(s => this.push.set(s), () => {}); }
   async remind(on: boolean) {
     if (on === (this.push() === 'on') || this.push() === 'blocked') return;
@@ -443,12 +439,9 @@ export class Settings {
     } catch { this.store.toast('Could not turn on reminders. Try again.'); }
     this.pushBusy.set(false); this.loadPush();
   }
-  private loadApps() { this.store.connectedApps().then(r => { this.mcpUrl.set(r.url); this.apps.set(r.apps); }, () => {}); } // offline: the section just stays hidden
-  copyUrl() { navigator.clipboard.writeText(this.mcpUrl()).then(() => this.store.toast('Copied'), () => this.store.toast('Select the address and copy it')); }
-  async disconnect(a: { id: string; name: string }) {
-    if (!await this.store.ask(`Disconnect ${a.name}? It can no longer see or change anything here.`, 'Disconnect')) return;
-    try { await this.store.disconnectApp(a.id); this.store.toast('Disconnected'); } catch { this.store.toast('Could not disconnect. Try again.'); }
-    this.loadApps();
+  connected() {
+    const n = this.store.aiApps().apps.map(a => a.name);
+    return !n.length ? 'Not connected yet' : 'Connected: ' + (n.length > 2 ? `${n[0]}, ${n[1]} and ${n.length - 2} more` : n.join(' and '));
   }
   used = () => [...new Set(this.store.S.wallets.map((w: any) => w.currency))].filter(c => c !== this.store.main()) as string[];
   val = (e: Event) => (e.target as HTMLInputElement).value;
