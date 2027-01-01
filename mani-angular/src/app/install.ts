@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { Store } from './core/store';
-import { askLater, askNever, browser, install, installOffer } from './core/install';
+import { askLater, askNever, browser, install, installOffer, onIpad, share } from './core/install';
 import { SheetShell } from './shared';
 
 /** "Use MANI like an app": first the question, then the steps for this phone. Opened with 'how' it goes straight to the steps. */
@@ -12,9 +12,21 @@ import { SheetShell } from './shared';
   @else {<app-sheet-shell><span sheet-title>Add MANI to your home screen</span>
     @if (b?.os === 'iphone') {
       <p class="hs-s">{{ b?.app === 'other' ? 'Open MANI in Safari first, then follow these steps.' : b?.app === 'chrome' ? 'A few taps in Chrome.' : 'A few taps in Safari.' }}</p>
-      <div class="hs-step"><span class="hs-n">1</span><b>Tap Share</b><small>{{ b?.app === 'chrome' ? 'It’s in the address bar.' : 'Can’t see it? Tap the three dots first.' }}</small>
-        <div class="hs-pic" aria-hidden="true"><span class="hs-url">{{ host }}</span>@if (b?.app !== 'chrome') {<span class="hs-hit dot"><i class="ph-light ph-dots-three"></i></span><i class="ph-light ph-caret-right"></i>}<span class="hs-hit"><i class="ph-light ph-export"></i>Share</span></div></div>
-      <div class="hs-step"><span class="hs-n">2</span><b>Choose “Add to Home Screen”</b><small>Scroll down a little to find it.</small>
+      <div class="hs-step"><span class="hs-n">1</span>
+        @if (b?.app === 'chrome') {<b>Tap Share</b><small>It’s in the address bar.</small>
+          <div class="hs-pic" aria-hidden="true"><span class="hs-url">{{ host }}</span><span class="hs-hit"><i class="ph-light ph-export"></i>Share</span></div>}
+        @else if (share === 'menu') {<b>Tap the menu, then Share</b><small>{{ b?.app === 'other' ? 'The three lines or dots.' : 'The three lines.' }} Already see Share? Tap that.</small>
+          <div class="hs-pic" aria-hidden="true"><span class="hs-c"><i class="ph-light ph-caret-left"></i></span>
+            <span class="hs-pill"><span class="hs-hit dot"><svg viewBox="0 0 20 20"><path d="M2.5 5h15M2.5 10h15M2.5 15h9"/></svg></span><span>{{ host }}</span><i class="ph-light ph-arrow-clockwise"></i></span>
+            <span class="hs-c"><svg viewBox="0 0 20 20"><path d="M6 14H4.5A2.5 2.5 0 0 1 2 11.5V4.5A2.5 2.5 0 0 1 4.5 2H11.5A2.5 2.5 0 0 1 14 4.5V6M8.5 6H15.5A2.5 2.5 0 0 1 18 8.5V15.5A2.5 2.5 0 0 1 15.5 18H8.5A2.5 2.5 0 0 1 6 15.5V8.5A2.5 2.5 0 0 1 8.5 6Z"/></svg></span>
+            <span class="hs-hit wide"><span>Share</span><i class="ph-light ph-export"></i></span></div>}
+        @else if (share === 'dots') {<b>Tap Share</b><small>Can’t see it? Tap the three dots first.</small>
+          <div class="hs-pic" aria-hidden="true"><span class="hs-url">{{ host }}</span><span class="hs-hit dot"><i class="ph-light ph-dots-three"></i></span><i class="ph-light ph-caret-right"></i><span class="hs-hit"><i class="ph-light ph-export"></i>Share</span></div>}
+        @else {<b>Tap Share</b><small>{{ ipad ? 'It’s at the top, next to the address.' : 'It’s at the bottom of Safari.' }}</small>
+          <div class="hs-pic" aria-hidden="true">@if (ipad) {<span class="hs-url">{{ host }}</span><span class="hs-hit dot"><i class="ph-light ph-export"></i></span>}
+            @else {<span class="hs-tools"><i class="ph-light ph-caret-left"></i><i class="ph-light ph-caret-right"></i><span class="hs-hit dot"><i class="ph-light ph-export"></i></span><i class="ph-light ph-book-open"></i><i class="ph-light ph-copy"></i></span>}</div>}
+      </div>
+      <div class="hs-step"><span class="hs-n">2</span><b>Choose “Add to Home Screen”</b><small>{{ b?.app === 'chrome' || share === 'bar' ? 'Scroll down a little to find it.' : 'Can’t see it? Scroll down or tap View More.' }}</small>
         <div class="hs-pic" aria-hidden="true"><span class="hs-hit wide">Add to Home Screen<i class="ph-light ph-plus-square"></i></span></div></div>
       <div class="hs-step"><span class="hs-n">3</span><b>Tap Add</b>
         <div class="hs-pic" aria-hidden="true"><span class="hs-l">Cancel</span><span class="hs-m">Add to Home Screen</span><span class="hs-hit">Add</span></div></div>
@@ -33,7 +45,7 @@ import { SheetShell } from './shared';
     }</app-sheet-shell>}`
 })
 export class InstallSheet {
-  store = inject(Store); b = browser; host = location.host; offer = installOffer;
+  store = inject(Store); b = browser; share = share; ipad = onIpad; host = location.host; offer = installOffer;
   how = signal(this.store.dialog()?.data === 'how');
   constructor() { if (!this.how()) askLater(); } // closing it in any way means "not now"
   never() { askNever(); this.store.close(); }

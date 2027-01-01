@@ -1,11 +1,14 @@
 import { signal } from '@angular/core';
 import { installed } from './push';
-import { Browser, WEEK, browserOf, mayAsk } from './install-rules';
+import { Browser, WEEK, browserOf, mayAsk, sharePlace } from './install-rules';
 
 /** Suggests adding MANI to the phone's home screen, where it opens full screen and can send reminders. */
 const KEY = 'mani.install'; // 'never', or the time from which it may ask again. Kept per phone, also after logging out.
 
-export const browser: Browser | null = browserOf(navigator.userAgent, navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const ipad = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1 || /iPad/.test(navigator.userAgent);
+export const browser: Browser | null = browserOf(navigator.userAgent, ipad);
+export const share = sharePlace(navigator.userAgent, ipad);
+export const onIpad = ipad;
 /** On a phone, and not already opened from the home screen. */
 export const canInstall = () => !!browser && !installed();
 

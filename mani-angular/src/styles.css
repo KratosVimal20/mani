@@ -291,6 +291,17 @@ body.dark .badge.down{background:#40201f;color:#ff8a83}
 body.dark .hs-hit{--hit:#6aa9f7}
 .hs-hit.wide{flex:1;justify-content:space-between}
 .hs-hit.dot{padding:0;width:36px;height:36px;border-radius:50%;justify-content:center;flex:none}
+/* Safari's own bar, as on iOS 27, with the menu to tap circled */
+.hs-pic:has(.hs-pill){flex-wrap:wrap}
+.hs-pic:has(.hs-pill) .wide{flex-basis:100%}
+.hs-pic svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.hs-c{flex:none;width:36px;height:36px;border-radius:50%;background:var(--card);color:var(--muted);display:grid;place-items:center}
+.hs-c i{font-size:17px}
+.hs-pill{flex:1;min-width:0;height:36px;display:flex;align-items:center;gap:6px;padding:0 10px 0 2px;border-radius:18px;background:var(--card);color:var(--muted);font-size:12.5px}
+.hs-pill>span:nth-child(2){flex:1;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hs-pill>i{flex:none;font-size:16px}
+.hs-pill .hs-hit.dot{width:32px;height:32px;min-height:0}
+.hs-tools{flex:1;display:flex;align-items:center;justify-content:space-between;padding:0 6px;color:var(--muted)}
 .hs-l{color:var(--muted);font-size:13px}
 .hs-m{flex:1;text-align:center;font-weight:600;font-size:13px}
 .hs-m.left{text-align:left}
