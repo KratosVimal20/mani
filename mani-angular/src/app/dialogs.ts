@@ -14,7 +14,7 @@ import { PlanCard, PlanForm } from './plans';
   selector: 'app-delete-account',
   imports: [FormsModule, FormShell],
   template: `<app-form-shell title="Delete your account?" [saveLabel]="busy() ? 'Deleting…' : 'Delete account'" [danger]="true" (save)="save()">
-    <p>You will be logged out everywhere and can’t log in again. Connected apps stop working. Your data is kept, so the account can be restored if you write to us.</p>
+    <p>You will be logged out everywhere, and connected apps stop working. You have 30 days to change your mind: write to us and you get your account back. After that, everything is erased for good.</p>
     <button type="button" class="btn" (click)="store.exportJson()">Download my data first</button>
     <label>Type {{ store.user()?.email }} to confirm</label>
     <input [(ngModel)]="email" name="email" type="email" autocomplete="off" autocapitalize="off" required>

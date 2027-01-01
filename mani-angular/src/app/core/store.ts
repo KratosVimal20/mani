@@ -100,7 +100,7 @@ export class Store {
     if (!r.ok) throw new Error(body.error || 'Something went wrong (' + r.status + ')');
   }
 
-  /** Closes the account on the server (its data is kept there), then clears this browser. Throws an Error fit to show. */
+  /** Closes the account on the server (its data is erased there after 30 days), then clears this browser. Throws an Error fit to show. */
   async deleteAccount(email: string) {
     clearTimeout(this.pushTimer);
     try { await this.req('/auth/delete', { method: 'POST', body: JSON.stringify({ email }) }); }
