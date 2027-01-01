@@ -9,20 +9,37 @@ import { Login } from './auth';
 import { Setup } from './setup';
 import { Connect, connectRequest } from './connect';
 
-/** Startup splash: "Managing Assets Needs Intelligence" collapses to MANI, which becomes the logo. Plays once per session. */
+/** Startup splash: a ribbon folds into the M and rises as its arrow, then "Managing Assets Needs Intelligence" becomes MANI under it. Plays once per session. */
 @Component({
   selector: 'app-splash',
   template: `@if (on()) {<div id="splash" aria-hidden="true" #sp (click)="finish()">
-    <div class="sp-words" #words role="presentation">
-      <span class="w" style="--gp:2.8"><svg class="g" viewBox="8.6 18 31.6 42"><path d="M10.2 53.5V34.5L24.5 49.5L48 26"/><path class="head" d="M40 25H48.5V33.5"/><path d="M38.5 37V53.5"/></svg><span class="r">anaging</span></span>
-      <span class="w" style="--gp:2.4"><svg class="g" viewBox="43 18 25 42"><path d="M45 53.5L55.5 33.5L65.8 53.5"/></svg><span class="r">ssets</span></span>
-      <span class="w" style="--gp:5.8"><svg class="g" viewBox="70.4 18 18.2 42"><path d="M72.2 53.5V34.5L86.7 53.5V34.5"/></svg><span class="r">eeds</span></span>
-      <span class="w" style="--gp:0"><svg class="g" viewBox="94.4 18 3.2 42"><path d="M96 34.5V53.5"/></svg><span class="r">ntelligence</span></span>
-    </div></div>}`
+    <div class="sp-box">
+    <svg class="sp-mark" viewBox="5.3 30 238.7 198"><defs>
+    <linearGradient id="sp-gl" gradientUnits="userSpaceOnUse" x1="0" y1="90" x2="0" y2="222"><stop class="l1"/><stop class="l2" offset=".5"/><stop class="l2" offset="1"/></linearGradient>
+    <linearGradient id="sp-gr" gradientUnits="userSpaceOnUse" x1="181.3" y1="142" x2="227.3" y2="182"><stop class="r1"/><stop class="r2" offset="1"/></linearGradient>
+    <linearGradient id="sp-gs" gradientUnits="userSpaceOnUse" x1="124.6" y1="182" x2="236.8" y2="36.2"><stop class="s1"/><stop class="s2" offset=".3"/><stop class="s3" offset="1"/></linearGradient>
+    <linearGradient id="sp-gd" gradientUnits="userSpaceOnUse" x1="53.9" y1="90" x2="124.6" y2="182"><stop class="d1"/><stop class="d2" offset="1"/></linearGradient>
+    <linearGradient id="sp-gw" x1="0" x2="1" y1="0" y2="0"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <mask id="sp-ml" maskUnits="userSpaceOnUse" x="0" y="0" width="260" height="260"><path pathLength="1" stroke-width="44" d="M48 223V86"/></mask>
+    <mask id="sp-md" maskUnits="userSpaceOnUse" x="0" y="0" width="260" height="260"><path pathLength="1" stroke-width="46" d="M41.7 74.1L136.8 197.9"/></mask>
+    <mask id="sp-ms" maskUnits="userSpaceOnUse" x="0" y="0" width="260" height="260"><path pathLength="1" stroke-width="60" d="M112.4 197.9L201.4 82.1"/></mask>
+    <mask id="sp-mr" maskUnits="userSpaceOnUse" x="0" y="0" width="260" height="260"><path pathLength="1" stroke-width="44" d="M201.3 78V224"/></mask>
+    <clipPath id="sp-ct"><path d="M79.7 90L150.5 182H280V-20H79.7Z"/></clipPath>
+    <clipPath id="sp-cm"><path d="M28 90L68 141L68 222L28 222ZM181.3 134L221.3 82L221.3 222L181.3 222Z"/><path d="M98.8 182L150.5 182L216.5 96.2L239.9 114.2L236.8 36.2L160.6 53.2L184 71.2Z"/><path d="M28 90L79.7 90L150.5 182L98.8 182Z"/></clipPath></defs>
+    <path mask="url(#sp-ml)" fill="url(#sp-gl)" d="M28 90L68 141L68 222L28 222Z"/>
+    <path mask="url(#sp-mr)" fill="url(#sp-gr)" d="M181.3 134L221.3 82L221.3 222L181.3 222Z"/>
+    <path mask="url(#sp-ms)" fill="url(#sp-gs)" d="M98.8 182L150.5 182L218.9 93L186.4 68Z"/>
+    <g clip-path="url(#sp-ct)"><g class="sp-tip"><path class="sp-head" fill="url(#sp-gs)" d="M239.9 114.2L236.8 36.2L160.6 53.2Z"/></g></g>
+    <path mask="url(#sp-md)" fill="url(#sp-gd)" d="M28 90L79.7 90L150.5 182L98.8 182Z"/>
+    <g clip-path="url(#sp-cm)"><g class="sp-shine"><path transform="skewX(-20)" fill="url(#sp-gw)" d="M60 20H150V240H60Z"/></g></g></svg>
+    <div class="sp-line">
+    <div class="sp-words"><i style="--w:31.6"></i><span>anaging</span><i style="--w:25;--gap:.085em"></i><span>ssets</span><i style="--w:18.2"></i><span>eeds</span><i style="--w:3.2"></i><span>ntelligence</span></div>
+    <svg class="sp-name" viewBox="0 0 109 19"><g><path d="M1.7 19V0L15.8 15L29.9 0V19"/></g><g><path d="M43.6 19L54.1 -1L64.4 19"/></g><g><path d="M77.5 19V0L92 19V0"/></g><g><path d="M107.3 0V19"/></g></svg>
+    </div></div></div>}`
 })
 export class Splash {
   on = signal(false);
-  words = viewChild<ElementRef<HTMLElement>>('words');
+  sp = viewChild<ElementRef<HTMLElement>>('sp');
   constructor() {
     let play = false;
     try {
@@ -33,14 +50,25 @@ export class Splash {
     document.body.classList.add('splashing');
     this.on.set(true);
     afterNextRender(() => {
-      const words = this.words()?.nativeElement; if (!words) return;
-      words.querySelectorAll<HTMLElement>('.r').forEach(r => { r.style.maxWidth = r.scrollWidth + 'px'; });
-      words.querySelectorAll<HTMLElement>('.w').forEach((w, i) => { w.style.setProperty('--k', String(i)); w.querySelector<HTMLElement>('.r')!.style.setProperty('--k', String(i)); });
-      /* scale the finished row (the logo, 89 units wide) up to a comfortable size */
-      const u = parseFloat(getComputedStyle(words).fontSize) * 0.0369;
-      words.style.setProperty('--gs', (Math.min(innerWidth * 0.62, 250) / (89 * u)).toFixed(2));
-      setTimeout(() => document.body.classList.remove('splashing'), 3900);
-      setTimeout(() => this.finish(), 4700);
+      this.place();
+      setTimeout(() => document.body.classList.remove('splashing'), 2350);
+      setTimeout(() => this.finish(), 2750);
+    });
+  }
+  /** Where each capital starts (its place in the sentence) and ends (under the legs of the M), so that they all move at once. */
+  private place() {
+    const box = this.sp()?.nativeElement; if (!box) return;
+    const q = <T extends Element>(s: string) => box.querySelector<T>(s)!, mark = q<SVGElement>('.sp-mark').getBoundingClientRect(), words = q<HTMLElement>('.sp-words'), name = q<SVGElement>('.sp-name');
+    const px = mark.width / 238.7, legs = 193.3 * px, k = legs / 109, size = () => parseFloat(getComputedStyle(words).fontSize); // the M is 238.7 units wide with its arrow, the legs 193.3, MANI 109
+    words.style.fontSize = size() * 2 * legs / words.getBoundingClientRect().width + 'px'; // twice as wide as the M, on every screen and with every font
+    const line = q('.sp-line').getBoundingClientRect(), caps = [...words.querySelectorAll('i')].map(i => i.getBoundingClientRect()), u = size() * 0.0369;
+    const left = mark.left - line.left + 22.7 * px, base = caps[0].bottom - line.top, top = base - 19 * u - (19 * k - 19 * u) * 0.35;
+    name.style.cssText = `left:${left}px;top:${top}px;width:${legs}px;height:${19 * k}px`;
+    name.querySelectorAll('g').forEach((g, i) => {
+      const s = u / k;
+      g.style.setProperty('--s', String(s));
+      g.style.setProperty('--x', (caps[i].left - line.left - left) / k - s * [0, 41.9, 75.8, 105.8][i] + 'px');
+      g.style.setProperty('--y', (base - top) / k - s * 19 + 'px');
     });
   }
   finish() { this.on.set(false); document.body.classList.remove('splashing'); }

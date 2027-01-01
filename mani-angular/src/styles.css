@@ -351,15 +351,39 @@ body.dark #dock{background:rgba(24,31,38,.82)}
   app-reports{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 /* ---------- startup splash ---------- */
-#splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;color:var(--text);background-color:#dfe9ef;background-image:radial-gradient(700px 380px at 85% -60px,rgba(255,255,255,.95),transparent 70%),linear-gradient(180deg,#b9d1de 0,#d3e3eb 45%,#f1f6f7 100%);animation:spOut .6s ease 3.9s forwards;cursor:pointer}
+#splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;color:var(--text);background-color:#dfe9ef;background-image:radial-gradient(700px 380px at 85% -60px,rgba(255,255,255,.95),transparent 70%),linear-gradient(180deg,#b9d1de 0,#d3e3eb 45%,#f1f6f7 100%);animation:spOut .35s ease 2.35s forwards;cursor:pointer}
 body.dark #splash{background-color:#0e1317;background-image:radial-gradient(700px 380px at 85% -60px,rgba(110,150,180,.2),transparent 70%),linear-gradient(180deg,#16222b 0,#0d1216 100%)}
-/* The M A N I in the sentence are the logo's own drawn letters (1 unit = .0369em), so when the rest folds away they are already the logo. */
-.sp-words{--u:.0369em;display:flex;align-items:baseline;white-space:nowrap;font-size:clamp(13px,4.4vw,26px);font-weight:300;letter-spacing:.01em;opacity:0;animation:spIn .7s ease .2s forwards,spGrow 1.15s cubic-bezier(.65,0,.25,1) 1.6s forwards}
-.sp-words .w{display:inline-flex;align-items:baseline;margin-right:.38em;animation:spGap 1s cubic-bezier(.65,0,.25,1) forwards;animation-delay:calc(1.6s + var(--k,0) * .07s)}
-.sp-words .g{display:block;height:calc(42 * var(--u));width:auto;aspect-ratio:var(--ar);margin-bottom:calc(-6.5 * var(--u));overflow:visible;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linejoin:miter;stroke-miterlimit:2;stroke-linecap:butt}
-.sp-words .w:nth-child(1) .g{--ar:31.6/42}.sp-words .w:nth-child(2) .g{--ar:25/42}.sp-words .w:nth-child(3) .g{--ar:18.2/42}.sp-words .w:nth-child(4) .g{--ar:3.2/42}
-.sp-words .r{display:inline-block;overflow:hidden;animation:spCollapse 1s cubic-bezier(.65,0,.25,1) forwards;animation-delay:calc(1.6s + var(--k,0) * .07s)}
-.sp-words .head{animation:spPop .5s ease 2.85s}
+.sp-box{display:flex;flex-direction:column;align-items:center;gap:clamp(20px,5.5vw,30px);position:relative;top:-7.5vh}
+/* One ribbon: up the left leg, folded down to the middle, then up and out as the arrow. The right leg drops from behind it. */
+.sp-mark{display:block;width:clamp(142px,43vw,198px);height:auto;overflow:visible;transform-origin:45% 60%;animation:spSettle .45s cubic-bezier(.3,1.5,.5,1) .86s}
+.sp-mark mask path{fill:none;stroke:#fff;stroke-dasharray:1 2;stroke-dashoffset:1;animation:spDraw .4s linear forwards}
+.sp-mark #sp-ml path{animation-duration:.2s;animation-delay:.05s;animation-timing-function:cubic-bezier(.5,.1,.8,.8)}
+.sp-mark #sp-md path{animation-duration:.17s;animation-delay:.24s}
+.sp-mark #sp-ms path,.sp-tip{animation-duration:.5s;animation-delay:.38s;animation-timing-function:cubic-bezier(.3,.45,.25,1)}
+.sp-mark #sp-mr path{animation-duration:.28s;animation-delay:.66s;animation-timing-function:cubic-bezier(.35,.3,.3,1)}
+/* The tip rides on the end of the ribbon, with the same timing, and opens into the arrowhead on the way up. */
+.sp-tip{transform:translate(-89px,115.8px);animation-name:spRise;animation-fill-mode:forwards}
+.sp-head{transform:scale(.5);transform-origin:200.2px 83.7px;animation:spOpen .32s cubic-bezier(.3,0,.25,1.25) .48s forwards}
+.sp-shine{transform:translateX(-170px);animation:spShine .6s cubic-bezier(.4,0,.3,1) .9s forwards}
+.sp-mark .l1{stop-color:#2a5c80}.sp-mark .l2{stop-color:#3d7ba6}.sp-mark .r1{stop-color:#173a54}.sp-mark .r2{stop-color:#336e97}.sp-mark .s1{stop-color:#2f6c96}.sp-mark .s2{stop-color:#4f93c1}.sp-mark .s3{stop-color:#1f5276}.sp-mark .d1{stop-color:#1b4666}.sp-mark .d2{stop-color:#2f6c96}
+body.dark .sp-mark .l1{stop-color:#467ba2}body.dark .sp-mark .l2{stop-color:#6fa9d2}body.dark .sp-mark .r1{stop-color:#274f6d}body.dark .sp-mark .r2{stop-color:#5f9bc6}body.dark .sp-mark .s1{stop-color:#659fc8}body.dark .sp-mark .s2{stop-color:#a3d2ef}body.dark .sp-mark .s3{stop-color:#f4fbff}body.dark .sp-mark .d1{stop-color:#fff}body.dark .sp-mark .d2{stop-color:#d3e9f7}
+/* The sentence, and its four capitals drawn on top of it. The small letters fade, and the capitals glide to MANI together, as wide as the legs of the M. */
+.sp-line{position:relative;opacity:0;animation:spIn .3s ease .78s forwards}
+.sp-words{--u:.0369em;display:flex;align-items:baseline;white-space:nowrap;font-size:clamp(13px,4.4vw,26px);line-height:1.2;font-weight:300;letter-spacing:.01em;animation:spGone .2s ease 1.6s forwards}
+.sp-words i{width:calc(var(--w)*var(--u));margin-right:var(--gap,.15em)}
+.sp-words span{margin-right:.48em}.sp-words span:last-child{margin-right:0}
+.sp-name{position:absolute;overflow:visible;fill:none;stroke:#1b4666;stroke-width:3.4;stroke-linejoin:miter;stroke-miterlimit:2}
+body.dark .sp-name{stroke:#e3f1fa}
+.sp-name g{transform-origin:0 0;transform:translate(var(--x,0),var(--y,0)) scale(var(--s,1));animation:spGlide .5s cubic-bezier(.6,0,.15,1) 1.64s forwards}
+@keyframes spDraw{to{stroke-dashoffset:0}}
+@keyframes spRise{to{transform:none}}
+@keyframes spOpen{to{transform:none}}
+@keyframes spSettle{40%{transform:scale(1.045)}}
+@keyframes spShine{to{transform:translateX(300px)}}
+@keyframes spIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes spGone{to{opacity:0}}
+@keyframes spGlide{to{transform:none}}
+@keyframes spOut{to{opacity:0;visibility:hidden}}
 body.splashing #app,body.splashing #dock,body.splashing #side,body.splashing .auth{opacity:0}
 /* ---------- login ---------- */
 .auth{min-height:100vh;display:grid;place-items:center;padding:24px 18px;transition:opacity .5s ease}
@@ -383,12 +407,7 @@ body.splashing #app,body.splashing #dock,body.splashing #side,body.splashing .au
 .pick button.on{border-color:var(--text);font-weight:600}
 .auth-switch a{color:var(--text);font-weight:600;cursor:pointer;text-decoration:underline}
 #app,#dock,#side{transition:opacity .5s ease}
-@keyframes spIn{to{opacity:1}}
-@keyframes spCollapse{to{max-width:0;opacity:0}}
-@keyframes spGap{to{margin-right:calc(var(--gp) * var(--u))}}
-@keyframes spGrow{to{transform:scale(var(--gs,2.6))}}
-@keyframes spPop{50%{stroke-width:6}}
-@keyframes spOut{to{opacity:0;visibility:hidden}}/* "Connect Claude?" screen and connected apps in Settings */
+/* "Connect Claude?" screen and connected apps in Settings */
 .can{margin:18px 0;padding:14px 16px 14px 34px;background:var(--soft);border-radius:16px;font-size:14px;line-height:1.7}
 .srow code{min-width:0;overflow-wrap:anywhere;font-size:13px}
 .mi.danger{color:var(--danger)}
